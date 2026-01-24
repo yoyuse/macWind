@@ -7,17 +7,28 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D01E5F3A2F23DB640004EFF6 /* sms_utf8.txt in Resources */ = {isa = PBXBuildFile; fileRef = D01E5F392F23DB640004EFF6 /* sms_utf8.txt */; };
 		D03425A82F23C4F8002D3CBD /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03425A72F23C4F8002D3CBD /* AppDelegate.swift */; };
 		D03425AA2F23C4FA002D3CBD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D03425A92F23C4FA002D3CBD /* Assets.xcassets */; };
 		D03425AD2F23C4FB002D3CBD /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = D03425AB2F23C4FB002D3CBD /* MainMenu.xib */; };
+		D03425B52F23C710002D3CBD /* InputController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03425B42F23C710002D3CBD /* InputController.swift */; };
+		D03425B72F23C85E002D3CBD /* KeyEventExpression.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03425B62F23C85E002D3CBD /* KeyEventExpression.swift */; };
+		D03425B92F23C8F9002D3CBD /* Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03425B82F23C8F9002D3CBD /* Helper.swift */; };
+		D03425BB2F23C961002D3CBD /* Cache.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03425BA2F23C961002D3CBD /* Cache.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		D01E5F392F23DB640004EFF6 /* sms_utf8.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = sms_utf8.txt; sourceTree = "<group>"; };
 		D03425A42F23C4F8002D3CBD /* macWind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = macWind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D03425A72F23C4F8002D3CBD /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		D03425A92F23C4FA002D3CBD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D03425AC2F23C4FB002D3CBD /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/MainMenu.xib; sourceTree = "<group>"; };
 		D03425AE2F23C4FB002D3CBD /* macWind.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = macWind.entitlements; sourceTree = "<group>"; };
+		D03425B42F23C710002D3CBD /* InputController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputController.swift; sourceTree = "<group>"; };
+		D03425B62F23C85E002D3CBD /* KeyEventExpression.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyEventExpression.swift; sourceTree = "<group>"; };
+		D03425B82F23C8F9002D3CBD /* Helper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helper.swift; sourceTree = "<group>"; };
+		D03425BA2F23C961002D3CBD /* Cache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cache.swift; sourceTree = "<group>"; };
+		D03425C12F23CCD9002D3CBD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,10 +61,16 @@
 		D03425A62F23C4F8002D3CBD /* macWind */ = {
 			isa = PBXGroup;
 			children = (
+				D03425C12F23CCD9002D3CBD /* Info.plist */,
 				D03425A72F23C4F8002D3CBD /* AppDelegate.swift */,
 				D03425A92F23C4FA002D3CBD /* Assets.xcassets */,
 				D03425AB2F23C4FB002D3CBD /* MainMenu.xib */,
 				D03425AE2F23C4FB002D3CBD /* macWind.entitlements */,
+				D03425B42F23C710002D3CBD /* InputController.swift */,
+				D03425B62F23C85E002D3CBD /* KeyEventExpression.swift */,
+				D03425B82F23C8F9002D3CBD /* Helper.swift */,
+				D03425BA2F23C961002D3CBD /* Cache.swift */,
+				D01E5F392F23DB640004EFF6 /* sms_utf8.txt */,
 			);
 			path = macWind;
 			sourceTree = "<group>";
@@ -118,6 +135,7 @@
 			files = (
 				D03425AA2F23C4FA002D3CBD /* Assets.xcassets in Resources */,
 				D03425AD2F23C4FB002D3CBD /* MainMenu.xib in Resources */,
+				D01E5F3A2F23DB640004EFF6 /* sms_utf8.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -128,7 +146,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D03425B72F23C85E002D3CBD /* KeyEventExpression.swift in Sources */,
+				D03425BB2F23C961002D3CBD /* Cache.swift in Sources */,
+				D03425B52F23C710002D3CBD /* InputController.swift in Sources */,
 				D03425A82F23C4F8002D3CBD /* AppDelegate.swift in Sources */,
+				D03425B92F23C8F9002D3CBD /* Helper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,6 +291,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = macWind/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSMainNibFile = MainMenu;
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
@@ -276,7 +299,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gmail.yoyuse.inputmethod.macWind;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -294,6 +317,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = macWind/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSMainNibFile = MainMenu;
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
@@ -301,7 +325,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gmail.yoyuse.inputmethod.macWind;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
