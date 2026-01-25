@@ -54,6 +54,8 @@ class HelperController: NSObject {
         helperPanel.label.stringValue = ""
         helperPanel.label.alphaValue = 0
         //
+        helperPanel.vkbView.alphaValue = 0
+        //
         helperPanel.setFrame(helperPanel.imageView.frame, display: true)
         //
         helperPanel.backgroundColor = .clear
@@ -64,10 +66,11 @@ class HelperController: NSObject {
     }
 
     // //
-    func showHelper(cursorRect: NSRect, state: Any) {
+    func showHelper(cursorRect: NSRect, state: Any, info: String = "") {
         helperPanel.label.stringValue = ""
         helperPanel.imageView.image = nil
         helperPanel.vkbView.state = state
+        helperPanel.vkbView.info = info
         helperPanel.label.alphaValue = 0
         helperPanel.imageView.alphaValue = 0
         helperPanel.vkbView.alphaValue = 1
@@ -166,21 +169,31 @@ class VKBView: NSView {
     static let margin: CGFloat = 4.5 // 6.5
     static let keySize: CGFloat = 18
     static let fontSize: CGFloat = 13
+    static let gap: CGFloat = 9
+    static let barSize: CGFloat = 18
+    static let barFontSize: CGFloat = 13
 
     var style: NSMutableParagraphStyle
     var stringAttributes: [NSAttributedString.Key:Any]
     var functionAttributes: [NSAttributedString.Key:Any]
+    var barStyle: NSMutableParagraphStyle
+    var barAttributes: [NSAttributedString.Key:Any]
 
-    open var state: Any = "" {didSet {needsDisplay = true}} // XXX
+    open var state: Any = "" { didSet { needsDisplay = true } } // XXX
+    open var info: String = "" { didSet { needsDisplay = true } }
 
     override init(frame rect: NSRect) {
         style = NSParagraphStyle.default.mutableCopy() as! NSMutableParagraphStyle
         style.alignment = .center
+        barStyle = NSParagraphStyle.default.mutableCopy() as! NSMutableParagraphStyle
+        barStyle.alignment = .center // .left
 
         stringAttributes = [NSAttributedString.Key.foregroundColor: NSColor.textColor, NSAttributedString.Key.font: NSFont(name: "Hiragino Sans W2", size: VKBView.fontSize) ?? NSFont.systemFont(ofSize: VKBView.fontSize), NSAttributedString.Key.paragraphStyle: style]
         functionAttributes = [NSAttributedString.Key.foregroundColor: NSColor.systemTeal, NSAttributedString.Key.font: NSFont(name: "Hiragino Sans W2", size: VKBView.fontSize) ?? NSFont.systemFont(ofSize: VKBView.fontSize), NSAttributedString.Key.paragraphStyle: style]
+        barAttributes = [NSAttributedString.Key.foregroundColor: NSColor.systemTeal,
+                         NSAttributedString.Key.font: NSFont.monospacedDigitSystemFont(ofSize: VKBView.barFontSize, weight: .light), NSAttributedString.Key.paragraphStyle: barStyle]
 
-        super.init(frame: NSRect(x: 0, y: 0, width: VKBView.keySize * 10 + VKBView.margin * 2, height: VKBView.keySize * 4 + VKBView.margin * 2))
+        super.init(frame: NSRect(x: 0, y: 0, width: VKBView.keySize * 10 + VKBView.gap + VKBView.margin * 2, height: VKBView.keySize * 4 + VKBView.barSize + VKBView.margin * 2))
     }
 
     required init?(coder: NSCoder) {
@@ -193,20 +206,23 @@ class VKBView: NSView {
         // Drawing code here.
         drawFrame()
         drawTable()
+        drawBar()
     }
 
     func drawFrame() {
-        let path = NSBezierPath(rect: CGRect(x: 0, y: 0, width: VKBView.keySize * 10 + VKBView.margin * 2, height: VKBView.keySize * 4 + VKBView.margin * 2 ))
+        let path = NSBezierPath(rect: CGRect(x: 0, y: 0, width: VKBView.keySize * 10 + VKBView.gap + VKBView.margin * 2, height: VKBView.keySize * 4 + VKBView.barSize + VKBView.margin * 2 ))
         path.lineWidth = 1
         // NSColor.controlShadowColor.set()
         // NSColor.separatorColor.set()
         // NSColor.gridColor.set()
-        NSColor.windowFrameTextColor.set()
+        // NSColor.windowFrameTextColor.set()
+        NSColor.systemGray.set()
         path.stroke()
     }
 
     func drawTable() {
         guard let tbl: [Any?] = state as? [Any?] else {return}
+        let empty = "◯" // "-"
         for i in 0..<40 {
             let x: CGFloat = CGFloat(i % 10)
             var y: CGFloat = CGFloat(i / 10)
@@ -216,10 +232,10 @@ class VKBView: NSView {
             var attributes: [NSAttributedString.Key:Any]
             if i < tbl.count {
                 switch tbl[i] {
-                case nil: str = "-"; attributes = functionAttributes
+                case nil: str = empty; attributes = functionAttributes
                 case let s as String: str = s; attributes = stringAttributes
                     switch str {
-                    case "": str = "-"; attributes = functionAttributes
+                    case "": str = empty; attributes = functionAttributes
                     // case kVS_Bushu: str = "◆"; attributes = functionAttributes
                     // case kVS_Maze: str = "◇"; attributes = functionAttributes
                     default: break
@@ -227,9 +243,14 @@ class VKBView: NSView {
                 // case _ as [Any?]: str = "+"; attributes = functionAttributes
                 default: str = "?"; attributes = functionAttributes
                 }
-                str.draw(in: NSRect(x: VKBView.margin + VKBView.keySize * x, y: VKBView.margin + VKBView.keySize * y, width: VKBView.keySize, height: (VKBView.keySize + VKBView.fontSize) / 2.0), withAttributes: attributes)
+                str.draw(in: NSRect(x: VKBView.margin + VKBView.keySize * x + (4 < x ? VKBView.gap : 0), y: VKBView.margin + VKBView.keySize * y + VKBView.barSize, width: VKBView.keySize, height: (VKBView.keySize + VKBView.fontSize) / 2.0), withAttributes: attributes)
             }
         }
+    }
+
+    func drawBar() {
+        if info.isEmpty { return }
+        info.draw(in: NSRect(x: VKBView.margin, y: VKBView.margin, width: VKBView.keySize * 10 + VKBView.gap, height: (VKBView.barSize + VKBView.barFontSize) / 2.0), withAttributes: barAttributes)
     }
 }
 

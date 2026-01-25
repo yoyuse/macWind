@@ -193,7 +193,8 @@ class InputController: IMKInputController {
             return
         }
         guard let client = currentClient else { return }
-        showVKB(client, state: page)
+        let info = "\(pageNo + 1)/\(pages!.count)"
+        showVKB(client, state: page, info: info)
     }
 
     // MARK: - romanToKana
@@ -627,10 +628,10 @@ extension InputController {
     }
 
     // //
-    func showVKB(_ client: IMKTextInput, state: Any) {
+    func showVKB(_ client: IMKTextInput, state: Any, info: String = "") {
         var cursorRect: NSRect = .init()
         let _ = client.attributes(forCharacterIndex: 0, lineHeightRectangle: &cursorRect)
-        HelperController.shared.showHelper(cursorRect: cursorRect, state: state)
+        HelperController.shared.showHelper(cursorRect: cursorRect, state: state, info: info)
     }
 }
 
