@@ -12,6 +12,7 @@ func Log(_ string: String) { NSLog("■ %@", string) }
 
 @objc(InputController)
 class InputController: IMKInputController {
+    /*
     var dict: [String:String] = [
         // // XXX: Emacs の quail/japanese.el 由来のルール
         "a":"あ",  "i":"い",  "u":"う",  "e":"え",  "o":"お",
@@ -83,9 +84,72 @@ class InputController: IMKInputController {
         // スラッシュ → 中黒
         "/":"・",
     ]
+     */
+    //
+    var romanRules: [String:String] = [
+        "a":"ｱ", "i":"ｲ", "u":"ｳ", "e":"ｴ", "o":"ｵ",
+        "ka":"ｶ", "ki":"ｷ", "ku":"ｸ", "ke":"ｹ", "ko":"ｺ",
+        "ca":"ｶ", "ci":"ｷ", "cu":"ｸ", "ce":"ｹ", "co":"ｺ",
+        "sa":"ｻ", "si":"ｼ", "su":"ｽ", "se":"ｾ", "so":"ｿ",
+        "ta":"ﾀ", "ti":"ﾁ", "tu":"ﾂ", "te":"ﾃ", "to":"ﾄ",
+        "tsa":"ﾂｧ", "tsi":"ﾂｨ", "tsu":"ﾂ", "tse":"ﾂｪ", "tso":"ﾂｫ",
+        "na":"ﾅ", "ni":"ﾆ", "nu":"ﾇ", "ne":"ﾈ", "no":"ﾉ",
+        "ha":"ﾊ", "hi":"ﾋ", "hu":"ﾌ", "he":"ﾍ", "ho":"ﾎ",
+        "fa":"ﾌｧ", "fi":"ﾌｨ", "fu":"ﾌ", "fe":"ﾌｪ", "fo":"ﾌｫ",
+        "ma":"ﾏ", "mi":"ﾐ", "mu":"ﾑ", "me":"ﾒ", "mo":"ﾓ",
+        "ya":"ﾔ", "yi":"ｲ", "yu":"ﾕ", "ye":"ｲｪ", "yo":"ﾖ",
+        "ra":"ﾗ", "ri":"ﾘ", "ru":"ﾙ", "re":"ﾚ", "ro":"ﾛ",
+        "wa":"ﾜ", "wi":"ｳｨ", "wu":"ｳ", "we":"ｳｪ", "wo":"ｦ",
+        "ga":"ｶﾞ", "gi":"ｷﾞ", "gu":"ｸﾞ", "ge":"ｹﾞ", "go":"ｺﾞ",
+        "za":"ｻﾞ", "zi":"ｼﾞ", "zu":"ｽﾞ", "ze":"ｾﾞ", "zo":"ｿﾞ",
+        "da":"ﾀﾞ", "di":"ﾁﾞ", "du":"ﾂﾞ", "de":"ﾃﾞ", "do":"ﾄﾞ",
+        "ba":"ﾊﾞ", "bi":"ﾋﾞ", "bu":"ﾌﾞ", "be":"ﾍﾞ", "bo":"ﾎﾞ",
+        "pa":"ﾊﾟ", "pi":"ﾋﾟ", "pu":"ﾌﾟ", "pe":"ﾍﾟ", "po":"ﾎﾟ",
+        "kya":"ｷｬ", "kyu":"ｷｭ", "kye":"ｷｪ", "kyo":"ｷｮ",
+        "cya":"ｷｬ", "cyu":"ｷｭ", "cye":"ｷｪ", "cyo":"ｷｮ",
+        "sya":"ｼｬ", "syu":"ｼｭ", "sye":"ｼｪ", "syo":"ｼｮ",
+        "sha":"ｼｬ", "shi":"ｼ", "shu":"ｼｭ", "she":"ｼｪ", "sho":"ｼｮ",
+        "tya":"ﾁｬ", "tyu":"ﾁｭ", "tye":"ﾁｪ", "tyo":"ﾁｮ",
+        "cha":"ﾁｬ", "chi":"ﾁ", "chu":"ﾁｭ", "che":"ﾁｪ", "cho":"ﾁｮ",
+        "nya":"ﾆｬ", "nyu":"ﾆｭ", "nye":"ﾆｪ", "nyo":"ﾆｮ",
+        "hya":"ﾋｬ", "hyu":"ﾋｭ", "hye":"ﾋｪ", "hyo":"ﾋｮ",
+        "mya":"ﾐｬ", "myu":"ﾐｭ", "mye":"ﾐｪ", "myo":"ﾐｮ",
+        "rya":"ﾘｬ", "ryu":"ﾘｭ", "rye":"ﾘｪ", "ryo":"ﾘｮ",
+        "gya":"ｷﾞｬ", "gyu":"ｷﾞｭ", "gye":"ｷﾞｪ", "gyo":"ｷﾞｮ",
+        "zya":"ｼﾞｬ", "zyu":"ｼﾞｭ", "zye":"ｼﾞｪ", "zyo":"ｼﾞｮ",
+        "ja":"ｼﾞｬ", "ji":"ｼﾞ", "ju":"ｼﾞｭ", "je":"ｼﾞｪ", "jo":"ｼﾞｮ",
+        "dya":"ﾁﾞｬ", "dyu":"ﾁﾞｭ", "dye":"ﾁﾞｪ", "dyo":"ﾁﾞｮ",
+        "bya":"ﾋﾞｬ", "byu":"ﾋﾞｭ", "bye":"ﾋﾞｪ", "byo":"ﾋﾞｮ",
+        "pya":"ﾋﾟｬ", "pyu":"ﾋﾟｭ", "pye":"ﾋﾟｪ", "pyo":"ﾋﾟｮ",
+        "va":"ｳﾞｧ", "vi":"ｳﾞｨ", "vu":"ｳﾞ", "ve":"ｳﾞｪ", "vo":"ｳﾞｫ",
+        "kwa":"ｸｧ", "kwi":"ｸｨ", "kwu":"ｸｩ", "kwe":"ｸｪ", "kwo":"ｸｫ",
+        "gwa":"ｸﾞｧ", "gwi":"ｸﾞｨ", "gwu":"ｸﾞｩ", "gwe":"ｸﾞｪ", "gwo":"ｸﾞｫ",
+        "gva":"ｸﾞﾜﾟ", "qwa":"ｸﾜﾟ", "bwa":"ﾌﾞﾜﾟ",
+        "dha":"ﾀﾞｧ", "dhi":"ﾃﾞｨ", "dhu":"ﾄﾞｩ", "dhe":"ﾃﾞｪ", "dho":"ﾄﾞｫ",
+        "dxa":"ﾃﾞｬ", "dxu":"ﾃﾞｭ", "dxo":"ﾃﾞｮ",
+        "tha":"ﾀｧ", "thi":"ﾃｨ", "thu":"ﾄｩ", "the":"ﾃｪ", "tho":"ﾄｫ",
+        "txa":"ﾂｧ", "txi":"ﾂｨ", "txu":"ﾂｩ", "txe":"ﾂｪ", "txo":"ﾂｫ",
+        "xa":"ｧ", "xi":"ｨ", "xu":"ｩ", "xe":"ｪ", "xo":"ｫ",
+        "la":"ｧ", "li":"ｨ", "lu":"ｩ", "le":"ｪ", "lo":"ｫ",
+        "lya":"ｬ", "lyu":"ｭ", "lyo":"ｮ", "tzu":"ｯ",
+        "n":"ﾝ",
+        "nn":"ﾝ",
+        "qa":"ｶﾟ", "qe":"ｹﾟ", "wxa":"ﾜﾟ", "wwi":"ｲﾟ", "wwe":"ｴﾟ",
+        "b":"ｯ", "c":"ｯ", "d":"ｯ", "f":"ｯ", "g":"ｯ",
+        "h":"ｯ", "j":"ｯ", "k":"ｯ", "l":"ｯ", "m":"ｯ",
+        "p":"ｯ", "q":"ｯ", "r":"ｯ", "s":"ｯ", "t":"ｯ",
+        "v":"ｯ", "w":"ｯ", "x":"ｯ", "y":"ｯ", "z":"ｯ",
+        "-":"ｰ",
+        "[":"｢", "]":"｣",
+        ":":":"
+    ]
+    // var punctRules: [String:String] = [".":"。", ",":"、", "/":"・"]
+    var punctRules: [String:String] = [".":"｡", ",":"､", "/":"･"]
+    //
     var romanPattern: NSRegularExpression?
     var printable: CharacterSet
     var roman: String = "" { didSet { autoPreview() } }
+    var yomi: String = ""
     var kana: String = ""
     var kanji: String = "" // XXX ???
     var filters: [[String?]] = []
@@ -137,7 +201,8 @@ class InputController: IMKInputController {
         //
         super.init(server: server, delegate: delegate, client: inputClient)
         //
-        romanPattern = makeRomanPattern(rules: dict)
+        // romanPattern = makeRomanPattern(rules: dict)
+        romanPattern = makeRomanPattern(rules: romanRules)
         //
         // options
         UserDefaults.standard.register(defaults: ["optKanaPreview": false])
@@ -201,9 +266,11 @@ class InputController: IMKInputController {
     func makeRomanPattern(rules: [String:String]) -> NSRegularExpression? {
         let sorted = rules.sorted { $1.key.count < $0.key.count } .map { $0.key }
         let pattern = sorted.map { NSRegularExpression.escapedPattern(for: $0) } .joined(separator: "|")
-        return try? NSRegularExpression(pattern: "(.*?)(\(pattern))(.*)$")
+        // return try? NSRegularExpression(pattern: "(.*?)(\(pattern))(.*)$")
+        return try? NSRegularExpression(pattern: "(.*?)(\(pattern))(.*)$", options: .caseInsensitive)
     }
 
+    /*
     func romanToKana(_ romanString: String) -> (String, String) {
         var roman = romanString
         guard let regex = romanPattern else { return ("", roman) }
@@ -216,6 +283,28 @@ class InputController: IMKInputController {
             roman = nsRoman.substring(with: match.range(at: 3))
         }
         return (ret, roman)
+    }
+     */
+
+    func romanToKana(_ string: String) -> String {
+        var ret = romanToYomi(string)
+        for rule in punctRules { ret = ret.replacingOccurrences(of: rule.key, with: rule.value) }
+        return ret
+    }
+
+    func romanToYomi(_ romanString: String) -> String {
+        var roman = romanString
+        guard let regex = romanPattern else { return roman }
+        var ret = ""
+        while let match = regex.firstMatch(in: roman, range: NSRange(location: 0, length: roman.count)) {
+            let nsRoman = roman as NSString
+            let noKana = nsRoman.substring(with: match.range(at: 1))
+            // let kana = romanRules[nsRoman.substring(with: match.range(at: 2))]!
+            let kana = romanRules[(nsRoman.substring(with: match.range(at: 2)) as String).lowercased()]!
+            ret += noKana + kana // XXX
+            roman = nsRoman.substring(with: match.range(at: 3))
+        }
+        return ret + roman
     }
 
     // MARK: - menu
@@ -314,15 +403,18 @@ class InputController: IMKInputController {
             pages = lookPages(kanji)
             pageNo = 0
              */
-            let (kana, remainder) = romanToKana(roman)
-            kanji = (kana + remainder).hiraganaToKatakana().zenkakuToHankaku() // YYY: 句読点をピリオドコンマに直すなどの必要
-            var yomis = kanji.components(separatedBy: ":")
-            let yomi = yomis.removeFirst()
+            // let (kana, remainder) = romanToKana(roman)
+            // kanji = (kana + remainder).hiraganaToKatakana().zenkakuToHankaku() // YYY: 句読点をピリオドコンマに直すなどの必要
+            yomi = romanToYomi(roman)
+            // kanji = yomi
+            // var yomis = kanji.components(separatedBy: ":")
+            var yomis = yomi.components(separatedBy: ":")
+            let yomiPrimary = yomis.removeFirst()
             filters = yomis.map { (y) -> [String?] in
                 let pages: [[String?]] = lookPages(y) ?? []
                 return pages.flatMap { $0 }
             }
-            pages = lookPages(yomi)
+            pages = lookPages(yomiPrimary)
             if let pages = pages, 0 < pages.count {
                 filters.forEach { (filter) in
                     self.pages = pages.map { (page) in
@@ -408,11 +500,12 @@ class InputController: IMKInputController {
             commitComposition(client: client)
             showVK()
             return true
-        case "C-o":
+        case "S-return", "C-o":
             if eisuMode { return false }
             if isEmpty { return false }
-            let (kana, remainder) = romanToKana(roman)
-            kanji = (kana + remainder).hiraganaToKatakana().zenkakuToHankaku()
+            // let (kana, remainder) = romanToKana(roman)
+            // kanji = (kana + remainder).hiraganaToKatakana().zenkakuToHankaku()
+            kanji = romanToKana(roman)
             commitComposition(client: client)
             showVK()
             return true
@@ -484,7 +577,7 @@ private extension InputController {
     // receive key input as string
     // @discardableResult
     func receive(string: String, client: IMKTextInput) -> Bool {
-        let remainder = romanToKana(roman + string).1
+        // let remainder = romanToKana(roman + string).1
         // 大文字・記号など
         // if !remainder.isEmpty && !startingCharset.contains(remainder.unicodeScalars.first!) { return true }
         roman += string
@@ -503,18 +596,20 @@ private extension InputController {
     }
 
     func hiragana(client: IMKTextInput) {
-        let (kana, remainder) = romanToKana(roman)
+        // let (kana, remainder) = romanToKana(roman)
         /*
         if let hiragana = (kana + remainder).applyingTransform(.hiraganaToKatakana, reverse: true) { kanji = hiragana }
         // ↑ これだと「もーど」が「もおど」になる
          */
-        kanji = (kana + remainder).katakanaToHiragana()
+        // kanji = (kana + remainder).katakanaToHiragana()
+        kanji = romanToKana(roman).hankakuToZenkaku().katakanaToHiragana()
         // kanji = kana + remainder
     }
 
     func katakana(client: IMKTextInput) {
-        let (kana, remainder) = romanToKana(roman)
-        kanji = (kana + remainder).hiraganaToKatakana()
+        // let (kana, remainder) = romanToKana(roman)
+        // kanji = (kana + remainder).hiraganaToKatakana()
+        kanji = romanToKana(roman).hankakuToZenkaku()
     }
 
     /*
@@ -618,9 +713,12 @@ extension InputController {
     }
 
     func autoPreview() {
-        let (kana, remainder) = romanToKana(roman)
+        // let (kana, remainder) = romanToKana(roman)
+        // let yomi = romanToYomi(roman)
+        let yomi = romanToKana(roman)
         if let client = currentClient, optKanaPreview {
-            let preview: String = kana + remainder
+            // let preview: String = kana + remainder
+            let preview: String = yomi.hankakuToZenkaku().katakanaToHiragana()
             // if preview.isEmpty || candidatesMode { hidePreview() }
             if preview.isEmpty || converting { hidePreview() } // XXX ???
             else { showPreview(client, string: preview) }
