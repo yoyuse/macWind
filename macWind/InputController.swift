@@ -141,7 +141,10 @@ class InputController: IMKInputController {
         "v":"ｯ", "w":"ｯ", "x":"ｯ", "y":"ｯ", "z":"ｯ",
         "-":"ｰ",
         "[":"｢", "]":"｣",
-        ":":":"
+        // ":":":"
+        // 追加のルール
+        "xb":"\u{ff9e}", // 半角の濁点
+        "xp":"\u{ff9f}", // 半角の半濁点
     ]
     // var punctRules: [String:String] = [".":"。", ",":"、", "/":"・"]
     var punctRules: [String:String] = [".":"｡", ",":"､", "/":"･"]
@@ -225,7 +228,17 @@ class InputController: IMKInputController {
         do {
             let nsPattern = try NSRegularExpression(pattern: "(  |[^ ])((.|\n)*)")
             let buf = try String(contentsOfFile: path, encoding: .utf8)
-            let yomiPagesArray = buf.components(separatedBy: "#YOMI:").filter { !$0.isEmpty }
+            // BADHACK
+            // XXX: 読みが半角の濁点・半濁点で始まる場合に直前の "YOMI:" の ":" に結合してしまい "YOMI:" で分割できない
+            // XXX: "YOMI" で分割し ":" + 濁点 や ":" + 半濁点 のケースを個別に処理して最後に残った ":" を除去する
+            // XXX: 読みに ":" が含まれていないことを前提にしている
+            // let yomiPagesArray = buf.components(separatedBy: "#YOMI:").filter { !$0.isEmpty }
+            let dakuten = "\u{ff9e}" // 半角の濁点
+            let handakuten = "\u{ff9f}" // 半角の半濁点
+            let yomiPagesArray = buf.components(separatedBy: "#YOMI").filter { !$0.isEmpty } .map {
+                $0.replacingOccurrences(of: ":" + dakuten + dakuten, with: dakuten + dakuten).replacingOccurrences(of: ":" + handakuten + handakuten, with: handakuten + handakuten).replacingOccurrences(of: ":" + dakuten, with: dakuten).replacingOccurrences(of: ":" + handakuten, with: handakuten).replacingOccurrences(of: ":", with: "")
+            }
+            // /BADHACK
             yomiPagesArray.forEach { yomiPages in
                 var lines = yomiPages.components(separatedBy: "\n")
                 let yomi = lines.removeFirst()
