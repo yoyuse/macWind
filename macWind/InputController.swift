@@ -83,7 +83,9 @@ class InputController: IMKInputController {
         "xb":"\u{ff9e}", // 半角の濁点
         "xp":"\u{ff9f}", // 半角の半濁点
     ]
-    var punctRules: [String:String] = [".":"｡", ",":"､", "/":"･"]
+    var punctRulesKutouten: [String:String] = [".":"｡", ",":"､", "/":"･"]
+    var punctRulesPeriodComma: [String:String] = ["/":"･"]
+    var dashRules: [String:String] = ["～":"〜", "―":"—"]
     //
     var romanPattern: NSRegularExpression?
     var printable: CharacterSet
@@ -104,7 +106,11 @@ class InputController: IMKInputController {
     var eisuMode: Bool = false {
         didSet { if let client = currentClient { showMode(client) } }
     }
+    // options
     var optKanaPreview: Bool = false { didSet { autoPreview() } }
+    var optZenkakuSpace: Bool = false
+    var optPeriodComma: Bool = false
+    var optDash: Bool = false
     // direct mode
     var bundleIdentifier: String?
     var directMode: Bool {
@@ -151,6 +157,12 @@ class InputController: IMKInputController {
         // options
         UserDefaults.standard.register(defaults: ["optKanaPreview": false])
         optKanaPreview = UserDefaults.standard.bool(forKey: "optKanaPreview")
+        UserDefaults.standard.register(defaults: ["optZenkakuSpace": false])
+        optZenkakuSpace = UserDefaults.standard.bool(forKey: "optZenkakuSpace")
+        UserDefaults.standard.register(defaults: ["optPeriodComma": false])
+        optPeriodComma = UserDefaults.standard.bool(forKey: "optPeriodComma")
+        UserDefaults.standard.register(defaults: ["optDash": false])
+        optDash = UserDefaults.standard.bool(forKey: "optDash")
         // direct mode
         if let textInput = inputClient as? IMKTextInput {
             bundleIdentifier = textInput.bundleIdentifier()
@@ -224,7 +236,8 @@ class InputController: IMKInputController {
 
     func romanToKana(_ string: String) -> String {
         var ret = romanToYomi(string)
-        for rule in punctRules { ret = ret.replacingOccurrences(of: rule.key, with: rule.value) }
+        let rules = optPeriodComma ? punctRulesPeriodComma : punctRulesKutouten
+        for rule in rules { ret = ret.replacingOccurrences(of: rule.key, with: rule.value) }
         return ret
     }
 
@@ -256,6 +269,18 @@ class InputController: IMKInputController {
         menuItem = NSMenuItem(title: "Kana Preview", action: #selector(toggleKanaPreview(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
         menuItem.state = optKanaPreview ? .on : .off
+        // zenkaku space
+        menuItem = NSMenuItem(title: "Zenkaku Space", action: #selector(toggleZenkakuSpace(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
+        menuItem.state = optZenkakuSpace ? .on : .off
+        // period comma
+        menuItem = NSMenuItem(title: "Period / Comma", action: #selector(togglePeriodComma(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
+        menuItem.state = optPeriodComma ? .on : .off
+        // dash
+        menuItem = NSMenuItem(title: "WAVE DASH / EM DASH", action: #selector(toggleDash(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
+        menuItem.state = optDash ? .on : .off
         // direct mode
         var localizedName = bundleIdentifier ?? "?"
         if let identifier = bundleIdentifier {
@@ -286,6 +311,24 @@ class InputController: IMKInputController {
     @objc func toggleKanaPreview(_ sender: Any) {
         optKanaPreview.toggle()
         UserDefaults.standard.set(optKanaPreview, forKey: "optKanaPreview")
+    }
+
+    // zenkaku space
+    @objc func toggleZenkakuSpace(_ sender: Any) {
+        optZenkakuSpace.toggle()
+        UserDefaults.standard.set(optZenkakuSpace, forKey: "optZenkakuSpace")
+    }
+
+    // period comma
+    @objc func togglePeriodComma(_ sender: Any) {
+        optPeriodComma.toggle()
+        UserDefaults.standard.set(optPeriodComma, forKey: "optPeriodComma")
+    }
+
+    // dash
+    @objc func toggleDash(_ sender: Any) {
+        optDash.toggle()
+        UserDefaults.standard.set(optDash, forKey: "optDash")
     }
 
     // direct mode
@@ -326,7 +369,17 @@ class InputController: IMKInputController {
             return true
         case "space":
             if eisuMode { return false }
-            if isEmpty { return false }
+            // if isEmpty { return false }
+            if isEmpty {
+                if optZenkakuSpace {
+                    setPreedit(string: " ")
+                    commitType = .hiragana
+                    commitComposition(client: client)
+                    showVK()
+                    return true
+                }
+                return false
+            }
             if converting {
                 pageNo = (pageNo + 1) % pages!.count
                 showVK()
@@ -363,7 +416,17 @@ class InputController: IMKInputController {
             return true
         case "S-space":
             if eisuMode { return false }
-            if isEmpty { return false } // YYY: 全角空白入力にする?
+            // if isEmpty { return false }
+            if isEmpty {
+                if optZenkakuSpace {
+                    setPreedit(string: " ")
+                    commitType = .roman
+                    commitComposition(client: client)
+                    showVK()
+                    return true
+                }
+                return false
+            }
             appendPreedit(string: " ")
             showPreedit(client: client)
             showVK()
@@ -464,6 +527,9 @@ class InputController: IMKInputController {
         if let index = index, converting, 0 <= index && index < page!.count {
             if let ch = page![index] {
                 kanji = ch
+                if optDash {
+                    for rule in dashRules { kanji = kanji.replacingOccurrences(of: rule.key, with: rule.value) }
+                }
                 commitType = .kanji
                 commitComposition(client: client)
                 showVK()
