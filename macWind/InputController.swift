@@ -416,6 +416,7 @@ class InputController: IMKInputController {
             return true
         case "S-space":
             if eisuMode { return false }
+            if converting { return true }
             // if isEmpty { return false }
             if isEmpty {
                 if optZenkakuSpace {
@@ -494,6 +495,13 @@ class InputController: IMKInputController {
             return true
         case "S-eisu":
             if !eisuMode && isEmpty { revert(client: client) }
+            return true
+        case "S-kana":
+            if eisuMode { return true }
+            if converting { return true }
+            appendPreedit(string: " ")
+            showPreedit(client: client)
+            showVK()
             return true
         default: break
         }
