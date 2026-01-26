@@ -95,6 +95,8 @@ class InputController: IMKInputController {
     var katakana: String { get { return romanToKana(roman).hankakuToZenkaku() } }
     var kanji: String = ""
     var zenkakuASCII: String { get { return roman.hankakuToZenkaku() } }
+    var lastRoman: String = ""
+    var lastCommit: String = ""
     var filters: [[String?]] = []
     // client
     var currentClient: IMKTextInput?
@@ -427,9 +429,8 @@ class InputController: IMKInputController {
             commitComposition(client: client)
             showVK()
             return true
-        case "C-eisu", "S-eisu": // XXX
-            // kana preview
-            toggleKanaPreview(self)
+        case "S-eisu":
+            if !eisuMode && isEmpty { revert(client: client) }
             return true
         default: break
         }
@@ -503,7 +504,11 @@ private extension InputController {
         case .kanji: s = kanji
         case .zenkakuASCII: s = zenkakuASCII
         }
-        if !s.isEmpty { client.insertText(s, replacementRange: replacementRange) }
+        if !s.isEmpty {
+            lastRoman = roman
+            lastCommit = s
+            client.insertText(s, replacementRange: replacementRange)
+        }
         clearPreedit()
         showPreedit(client: client)
         pages = nil
@@ -598,27 +603,18 @@ extension InputController {
 }
 
 // MARK: - reconvert
-/*
 extension InputController {
-    // func revert(client: IMKTextInput) -> Bool {
-    func revert(client: IMKTextInput, num: Int? = nil) -> Bool {
-        // get string
-        // var range = client.selectedRange()
-        // if range.length == 0 { range = NSMakeRange(0, range.location) }
-        // let range = client.selectedRange()
-        // if range.length == 0 { return false } // XXX
+    func revert(client: IMKTextInput) {
         var range = client.selectedRange()
-        if range.length == 0, let num = num { range = NSMakeRange(range.location - num, num) }
-        //
+        let length = lastCommit.count
+        if range.length == 0 { range = NSMakeRange(range.location - length, length) }
         var actualRange = range
         let string = client.string(from: range, actualRange: &actualRange)
-        guard let roman = string, !roman.isEmpty else { return false }
-        setPreedit(string: roman)
+        if let string = string, string == lastCommit { } else { actualRange = client.selectedRange() }
+        setPreedit(string: lastRoman)
         showPreedit(client: client, replacementRange: actualRange)
-        return true
     }
 }
- */
 
 // MARK: - hiragana/katakana
 extension String {
