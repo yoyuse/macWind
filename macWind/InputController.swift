@@ -89,7 +89,6 @@ class InputController: IMKInputController {
     //
     var romanPattern: NSRegularExpression?
     var printable: CharacterSet
-    var commitType: CommitType = .roman
     var roman: String = "" { didSet { autoPreview() } }
     var yomi: String { get { return romanToYomi(roman) } }
     var hankakuKana: String { get { return romanToKana(roman) } }
@@ -216,11 +215,8 @@ class InputController: IMKInputController {
         return pages
     }
 
-    func showVK() {
-        guard let page = page else {
-            autoPreview()
-            return
-        }
+    func updateView() {
+        guard let page = page else { autoPreview(); return }
         guard let client = currentClient else { return }
         let info = "\(pageNo + 1)/\(pages!.count)"
         showVKB(client, state: page, info: info)
@@ -343,46 +339,37 @@ class InputController: IMKInputController {
         if directMode {
             switch Int(event.keyCode) {
             case kVK_JIS_Eisu, kVK_JIS_Kana: return true
-            default: break
+            default: return false
             }
-            return false
         }
         //
         guard let client = sender as? IMKTextInput else { return false }
         guard let string = event.characters else { return false }
         guard let kee = KeyEventExpression(event).stringValue else { return false }
-        //
         let flags = event.modifierFlags
         //
         switch kee {
         case "eisu":
             if isEmpty { eisuMode = true; return true }
-            commitType = .hiragana
-            commitComposition(client: client)
-            showVK()
+            commitComposition(client: client, commitType: .hiragana)
             return true
         case "kana":
             if isEmpty { eisuMode = false; return true }
-            commitType = .katakana
-            commitComposition(client: client)
-            showVK()
+            commitComposition(client: client, commitType: .katakana)
             return true
         case "space":
             if eisuMode { return false }
-            // if isEmpty { return false }
             if isEmpty {
                 if optZenkakuSpace {
                     setPreedit(string: " ")
-                    commitType = .hiragana
-                    commitComposition(client: client)
-                    showVK()
+                    commitComposition(client: client, commitType: .hiragana, remember: false)
                     return true
                 }
                 return false
             }
             if converting {
                 pageNo = (pageNo + 1) % pages!.count
-                showVK()
+                updateView()
                 return true
             }
             var yomis = yomi.components(separatedBy: ":")
@@ -407,91 +394,66 @@ class InputController: IMKInputController {
                 //
                 if pages.count == 0 {
                     self.pages = nil
-                    showVK()
+                    updateView()
                     return true
                 }
                 pageNo = 0
             }
-            showVK()
+            updateView()
             return true
         case "S-space":
             if eisuMode { return false }
             if converting { return true }
-            // if isEmpty { return false }
             if isEmpty {
                 if optZenkakuSpace {
                     setPreedit(string: " ")
-                    commitType = .roman
-                    commitComposition(client: client)
-                    showVK()
+                    commitComposition(client: client, commitType: .roman, remember: false)
                     return true
                 }
                 return false
             }
             appendPreedit(string: " ")
             showPreedit(client: client)
-            showVK()
             return true
         case "delete", "C-h":
-            if eisuMode { return false }
-            if isEmpty { return false }
+            if eisuMode || isEmpty { return false }
             if converting {
                 if pageNo == 0 { pages = nil }
                 else { pageNo -= 1 }
                 showPreedit(client: client)
-                showVK()
                 return true
             }
             deleteBackward(client: client)
-            showVK()
             return true
         case "return", "C-m", "C-t":
-            if eisuMode { return false }
-            if isEmpty { return false }
-            commitType = .roman
-            commitComposition(client: client)
-            showVK()
+            if eisuMode || isEmpty { return false }
+            commitComposition(client: client, commitType: .roman)
             return true
         case "escape", "C-g":
-            if eisuMode { return false }
-            if isEmpty { return false }
+            if eisuMode || isEmpty { return false }
             if converting {
                 pages = nil
                 showPreedit(client: client)
-                showVK()
                 return true
             }
             setPreedit(string: "")
             showPreedit(client: client)
-            showVK()
             return true
         case "C-u":
-            if eisuMode { return false }
-            if isEmpty { return false }
-            commitType = .hiragana
-            commitComposition(client: client)
-            showVK()
+            if eisuMode || isEmpty { return false }
+            commitComposition(client: client, commitType: .hiragana)
             return true
         case "C-i":
-            if eisuMode { return false }
-            if isEmpty { return false }
-            commitType = .katakana
-            commitComposition(client: client)
-            showVK()
+            if eisuMode || isEmpty { return false }
+            commitComposition(client: client, commitType: .katakana)
             return true
         case "S-return", "C-o":
-            if eisuMode { return false }
-            if isEmpty { return false }
-            commitType = .hankakuKana
-            commitComposition(client: client)
-            showVK()
+            if eisuMode || isEmpty { return false }
+            commitComposition(client: client, commitType: .hankakuKana)
             return true
         case "tab", "C-p":
-            if eisuMode { return false }
-            if isEmpty { return false }
-            commitType = .zenkakuASCII
-            commitComposition(client: client)
-            showVK()
+            if eisuMode || isEmpty { return false }
+            commitComposition(client: client, commitType: .zenkakuASCII)
             return true
         case "S-eisu":
             if !eisuMode && isEmpty { revert(client: client) }
@@ -501,7 +463,6 @@ class InputController: IMKInputController {
             if converting { return true }
             appendPreedit(string: " ")
             showPreedit(client: client)
-            showVK()
             return true
         default: break
         }
@@ -510,24 +471,21 @@ class InputController: IMKInputController {
         //
         if flags.contains(.control) || flags.contains(.command) {
             // XXX: ???
-            commitType = .roman
-            commitComposition(client: client)
+            commitComposition(client: client, commitType: .roman)
             return false
         }
         //
         // 非印字文字 (矢印キーなど)
         if !printable.contains(string.unicodeScalars.first!) {
             // XXX: ???
-            commitType = .roman
-            commitComposition(client: client)
+            commitComposition(client: client, commitType: .roman)
             return false
         }
         //
         if string == ":" && converting {
+            pages = nil
             appendPreedit(string: string)
             showPreedit(client: client)
-            pages = nil
-            showVK()
             return true
         }
         //
@@ -538,9 +496,7 @@ class InputController: IMKInputController {
                 if optDash {
                     for rule in dashRules { kanji = kanji.replacingOccurrences(of: rule.key, with: rule.value) }
                 }
-                commitType = .kanji
-                commitComposition(client: client)
-                showVK()
+                commitComposition(client: client, commitType: .kanji)
                 return true
             }
             return true
@@ -567,7 +523,7 @@ private extension InputController {
      */
 
     // commit when conversion done
-    func commitComposition(client: IMKTextInput, replacementRange: NSRange = NSMakeRange(NSNotFound, NSNotFound)) {
+    func commitComposition(client: IMKTextInput, replacementRange: NSRange = NSMakeRange(NSNotFound, NSNotFound), commitType: CommitType = .roman, remember: Bool = true) {
         var s = ""
         switch commitType {
         case .roman: s = roman
@@ -579,13 +535,15 @@ private extension InputController {
         case .zenkakuASCII: s = zenkakuASCII
         }
         if !s.isEmpty {
-            lastRoman = roman
-            lastCommit = s
+            if remember{
+                lastRoman = roman
+                lastCommit = s
+            }
             client.insertText(s, replacementRange: replacementRange)
         }
+        pages = nil
         clearPreedit()
         showPreedit(client: client)
-        pages = nil
     }
 
     // backspace
@@ -626,10 +584,12 @@ private extension InputController {
     func showPreedit(client: IMKTextInput, replacementRange: NSRange = NSMakeRange(NSNotFound, NSNotFound)) {
         let text = getPreedit()
         client.setMarkedText(text, selectionRange: NSMakeRange(0, text.count), replacementRange: replacementRange)
+        updateView()
     }
 
     func showPreedit(client: IMKTextInput, text: String, replacementRange: NSRange = NSMakeRange(NSNotFound, NSNotFound)) {
         client.setMarkedText(text, selectionRange: NSMakeRange(0, text.count), replacementRange: replacementRange)
+        updateView()
     }
 }
 
@@ -744,10 +704,10 @@ extension String {
 
     // ヮヰヱヵヶ ←→ ﾜﾟｲﾟｴﾟｶﾟｹﾟ の変換を行う
     // 単独の濁点・半濁点 ゛゜ は触らない (うまく処理できない)
-    // static let HankakuSpecial = "ﾜﾟ/ｲﾟ/ｴﾟ/ｶﾟ/ｹﾟ/ﾞ/ﾟ".components(separatedBy: "/")
-    // static let ZenkakuSpecial = "ヮ/ヰ/ヱ/ヵ/ヶ/゛/゜".components(separatedBy: "/")
-    static let HankakuSpecial = "ﾜﾟ ｲﾟ ｴﾟ ｶﾟ ｹﾟ".components(separatedBy: " ")
-    static let ZenkakuSpecial = "ヮ ヰ ヱ ヵ ヶ".components(separatedBy: " ")
+    static let HankakuSpecial = ["ﾜﾟ", "ｲﾟ", "ｴﾟ", "ｶﾟ", "ｹﾟ"]
+    static let ZenkakuSpecial = ["ヮ", "ヰ", "ヱ", "ヵ", "ヶ"]
+    // static let HankakuDakutenHandakuten = ["\u{ff9e}", "\u{ff9f}"]
+    // static let ZenkakuDakutenHandakuten = ["゛", "゜"]
 
     func hankakuToZenkaku() -> String {
         var ret = self
@@ -755,6 +715,11 @@ extension String {
             ret = ret.replacingOccurrences(of: String.HankakuSpecial[i], with: String.ZenkakuSpecial[i])
         }
         ret = ret.applyingTransform(.fullwidthToHalfwidth, reverse: true) ?? ret
+        /*
+        for i in 0..<String.HankakuDakutenHandakuten.count {
+            ret = ret.replacingOccurrences(of: String.HankakuDakutenHandakuten[i], with: String.ZenkakuDakutenHandakuten[i])
+        }
+         */
         return ret
     }
 
