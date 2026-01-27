@@ -178,7 +178,7 @@ class InputController: IMKInputController {
     // MARK: - dic
     func readDic(_ path: String) {
         do {
-            let nsPattern = try NSRegularExpression(pattern: "(  |[^ ])((.|\n)*)")
+            let nsPattern = try NSRegularExpression(pattern: String(repeating: "(  |!-|[^ ])", count: 40))
             let buf = try String(contentsOfFile: path, encoding: .utf8)
             // BADHACK
             // XXX: 読みが半角の濁点・半濁点で始まる場合に直前の "YOMI:" の ":" に結合してしまい "YOMI:" で分割できない
@@ -198,11 +198,12 @@ class InputController: IMKInputController {
                 self.dic[yomi] = pages.map { page -> [String?] in
                     var ret: [String?] = []
                     var str = page
-                    while let match = nsPattern.firstMatch(in: str, range: NSRange(location: 0, length: str.count)) {
+                    if let match = nsPattern.firstMatch(in: str, range: NSRange(location: 0, length: str.count)) {
                         let nsPage = str as NSString
-                        let ch = nsPage.substring(with: match.range(at: 1))
-                        ret.append(ch == "  " ? nil : ch)
-                        str = nsPage.substring(with: match.range(at: 2))
+                        for i in 1...40 {
+                            let ch = nsPage.substring(with: match.range(at: i))
+                            ret.append(ch == "  " || ch == "!-" ? nil : ch)
+                        }
                     }
                     return ret
                 }
