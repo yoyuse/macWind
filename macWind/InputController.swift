@@ -292,7 +292,7 @@ class InputController: IMKInputController {
         return menu
     }
 
-    // version string
+    // version string
     private func versionString() -> String {
         let version: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         let build: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
@@ -350,13 +350,17 @@ class InputController: IMKInputController {
         let flags = event.modifierFlags
         //
         switch kee {
-        case "eisu":
+        case "eisu", "C-S-u": // 英数モードに入る またはひらがなに変換
             if isEmpty { eisuMode = true; return true }
             commitComposition(client: client, commitType: .hiragana)
             return true
-        case "kana":
+        case "kana", "C-S-i": // 英数モードから抜ける またはカタカナ変換
             if isEmpty { eisuMode = false; return true }
             commitComposition(client: client, commitType: .katakana)
+            return true
+        case "C-S-o": // 英数モードトグル または無変換
+            if isEmpty { eisuMode.toggle(); return true}
+            commitComposition(client: client, commitType: .roman)
             return true
         case "space":
             if eisuMode { return false }
@@ -456,7 +460,7 @@ class InputController: IMKInputController {
             if eisuMode || isEmpty { return false }
             commitComposition(client: client, commitType: .zenkakuASCII)
             return true
-        case "S-eisu":
+        case "S-eisu", "C-S-r": // 再変換または再入力
             if !eisuMode && isEmpty { revert(client: client) }
             return true
         case "S-kana":
