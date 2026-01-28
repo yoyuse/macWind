@@ -507,6 +507,7 @@ class InputController: IMKInputController {
             return true
         }
         //
+        pages = nil
         appendPreedit(string: string)
         showPreedit(client: client)
         return true

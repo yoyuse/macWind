@@ -221,7 +221,7 @@ class VKBView: NSView {
     }
 
     func drawTable() {
-        guard let tbl: [Any?] = state as? [Any?] else {return}
+        guard let tbl: [Any?] = state as? [Any?] else { return }
         let empty = "◯" // "-"
         for i in 0..<40 {
             let x: CGFloat = CGFloat(i % 10)
