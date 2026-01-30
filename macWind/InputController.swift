@@ -742,29 +742,22 @@ extension String {
 
     // ヮヰヱヵヶ ←→ ﾜﾟｲﾟｴﾟｶﾟｹﾟ の変換を行う
     // 単独の濁点・半濁点 ゛゜ は触らない (うまく処理できない)
-    static let HankakuSpecial = ["ﾜﾟ", "ｲﾟ", "ｴﾟ", "ｶﾟ", "ｹﾟ"]
-    static let ZenkakuSpecial = ["ヮ", "ヰ", "ヱ", "ヵ", "ヶ"]
-    // static let HankakuDakutenHandakuten = ["\u{ff9e}", "\u{ff9f}"]
-    // static let ZenkakuDakutenHandakuten = ["゛", "゜"]
+    // static let HankakuZenkakuSpecialRules = ["ﾜﾟ":"ヮ", "ｲﾟ":"ヰ", "ｴﾟ":"ヱ", "ｶﾟ":"ヵ", "ｹﾟ":"ヶ", "\u{ff9e}":"゛", "\u{ff9f}":"゜"]
+    static let HankakuZenkakuSpecialRules = ["ﾜﾟ":"ヮ", "ｲﾟ":"ヰ", "ｴﾟ":"ヱ", "ｶﾟ":"ヵ", "ｹﾟ":"ヶ"]
 
     func hankakuToZenkaku() -> String {
         var ret = self
-        for i in 0..<String.HankakuSpecial.count {
-            ret = ret.replacingOccurrences(of: String.HankakuSpecial[i], with: String.ZenkakuSpecial[i])
+        for rule in String.HankakuZenkakuSpecialRules {
+            ret = ret.replacingOccurrences(of: rule.key, with: rule.value)
         }
         ret = ret.applyingTransform(.fullwidthToHalfwidth, reverse: true) ?? ret
-        /*
-        for i in 0..<String.HankakuDakutenHandakuten.count {
-            ret = ret.replacingOccurrences(of: String.HankakuDakutenHandakuten[i], with: String.ZenkakuDakutenHandakuten[i])
-        }
-         */
         return ret
     }
 
     func zenkakuToHankaku() -> String {
         var ret = self
-        for i in 0..<String.ZenkakuSpecial.count {
-            ret = ret.replacingOccurrences(of: String.ZenkakuSpecial[i], with: String.HankakuSpecial[i])
+        for rule in String.HankakuZenkakuSpecialRules {
+            ret = ret.replacingOccurrences(of: rule.value, with: rule.key)
         }
         ret = ret.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? ret
         return ret
