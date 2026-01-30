@@ -107,6 +107,7 @@ class InputController: IMKInputController {
     }
     // options
     var optKanaPreview: Bool = false { didSet { autoPreview() } }
+    var optYomisPostview: Bool = false { didSet { if !optYomisPostview && isEmpty { hidePreview() } } } // XXX
     var optZenkakuSpace: Bool = false
     var optPeriodComma: Bool = false
     var optDash: Bool = false
@@ -129,6 +130,7 @@ class InputController: IMKInputController {
     // //
     var keys = "1234567890qwertyuiopasdfghjkl;zxcvbnm,./".map { $0 }
     var dic: [String:[[String?]]] = [:]
+    var kanjiToYomis: [String:[String]] = [:]
     var pages: [[String?]]? = nil
     var pageNo: Int = 0
     var page: [String?]? {
@@ -156,6 +158,8 @@ class InputController: IMKInputController {
         // options
         UserDefaults.standard.register(defaults: ["optKanaPreview": false])
         optKanaPreview = UserDefaults.standard.bool(forKey: "optKanaPreview")
+        UserDefaults.standard.register(defaults: ["optYomisPostview": false])
+        optYomisPostview = UserDefaults.standard.bool(forKey: "optYomisPostview")
         UserDefaults.standard.register(defaults: ["optZenkakuSpace": false])
         optZenkakuSpace = UserDefaults.standard.bool(forKey: "optZenkakuSpace")
         UserDefaults.standard.register(defaults: ["optPeriodComma": false])
@@ -167,11 +171,15 @@ class InputController: IMKInputController {
             bundleIdentifier = textInput.bundleIdentifier()
         }
         // dic
-        if let dic = Cache.shared.object(forKey: "dic" as AnyObject) { self.dic = dic as! [String:[[String?]]] }
-        else {
+        // if let dic = Cache.shared.object(forKey: "dic" as AnyObject) { self.dic = dic as! [String:[[String?]]] }
+        if let dic = Cache.shared.object(forKey: "dic" as AnyObject), let kanjiToYomis = Cache.shared.object(forKey: "kanjiToYomis" as AnyObject) {
+            self.dic = dic as! [String:[[String?]]]
+            self.kanjiToYomis = kanjiToYomis as! [String:[String]]
+        } else {
             guard let builtinDic = Bundle.main.path(forResource: "sms_utf8", ofType: "txt") else { return }
             readDic(builtinDic)
             Cache.shared.setObject(dic as AnyObject, forKey: "dic" as AnyObject)
+            Cache.shared.setObject(kanjiToYomis as AnyObject, forKey: "kanjiToYomis" as AnyObject)
         }
     }
 
@@ -203,6 +211,10 @@ class InputController: IMKInputController {
                         for i in 1...40 {
                             let ch = nsPage.substring(with: match.range(at: i))
                             ret.append(ch == "  " || ch == "!-" ? nil : ch)
+                            //
+                            if ch == "  " || ch == "!-" { continue }
+                            if self.kanjiToYomis[ch] == nil { self.kanjiToYomis[ch] = Array() }
+                            self.kanjiToYomis[ch]!.append(yomi)
                         }
                     }
                     return ret
@@ -267,6 +279,10 @@ class InputController: IMKInputController {
         menuItem = NSMenuItem(title: "Kana Preview", action: #selector(toggleKanaPreview(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
         menuItem.state = optKanaPreview ? .on : .off
+        // yomis postview
+        menuItem = NSMenuItem(title: "Yomis Postview", action: #selector(toggleYomisPostview(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
+        menuItem.state = optYomisPostview ? .on : .off
         // zenkaku space
         menuItem = NSMenuItem(title: "Zenkaku Space", action: #selector(toggleZenkakuSpace(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
@@ -315,6 +331,12 @@ class InputController: IMKInputController {
     @objc func toggleKanaPreview(_ sender: Any) {
         optKanaPreview.toggle()
         UserDefaults.standard.set(optKanaPreview, forKey: "optKanaPreview")
+    }
+
+    // yomis postview
+    @objc func toggleYomisPostview(_ sender: Any) {
+        optYomisPostview.toggle()
+        UserDefaults.standard.set(optYomisPostview, forKey: "optYomisPostview")
     }
 
     // zenkaku space
@@ -368,6 +390,9 @@ class InputController: IMKInputController {
     // MARK: - handle input
     // handle
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
+        // XXX: hide yomis postview
+        if isEmpty { hidePreview() }
+        //
         // direct mode
         if directMode {
             switch Int(event.keyCode) {
@@ -582,6 +607,12 @@ private extension InputController {
         pages = nil
         clearPreedit()
         showPreedit(client: client)
+        // yomis postview
+        if optYomisPostview && commitType == .kanji {
+            let postView = s + " " + (kanjiToYomis[s] ?? []).joined(separator: ":")
+            // Log(postView)
+            showPreview(client, string: postView)
+        }
     }
 
     // backspace

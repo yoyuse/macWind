@@ -150,7 +150,8 @@ class HelperPanel: NSPanel {
         label.setFrameSize(view.frame.size)
         label.wantsLayer = true
         label.layer?.borderColor = NSColor.textColor.cgColor
-        label.alignment = .center
+        // label.alignment = .center
+        label.alignment = .natural
         label.isBordered = true
         label.font = NSFont.systemFont(ofSize: 14.0)
         //
