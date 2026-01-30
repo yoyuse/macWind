@@ -254,7 +254,8 @@ class InputController: IMKInputController {
 
     // MARK: - menu
     override func menu() -> NSMenu! {
-        let menu = NSMenu(title: "macWind")
+        let bundleName: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String
+        let menu = NSMenu(title: bundleName ?? "?")
         var menuItem: NSMenuItem
         // version
         menu.addItem(withTitle: "Version " + versionString(), action: nil, keyEquivalent: "")
@@ -278,6 +279,12 @@ class InputController: IMKInputController {
         menuItem = NSMenuItem(title: "WAVE DASH / EM DASH", action: #selector(toggleDash(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
         menuItem.state = optDash ? .on : .off
+        // killall -HUP
+        // menuItem = NSMenuItem(title: "Restart macWind", action: #selector(killallHUP(_:)), keyEquivalent: "")
+        // menu.addItem(menuItem)
+        // kill -HUP
+        menuItem = NSMenuItem(title: "kill -HUP", action: #selector(killHUP(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
         // direct mode
         var localizedName = bundleIdentifier ?? "?"
         if let identifier = bundleIdentifier {
@@ -326,6 +333,31 @@ class InputController: IMKInputController {
     @objc func toggleDash(_ sender: Any) {
         optDash.toggle()
         UserDefaults.standard.set(optDash, forKey: "optDash")
+    }
+
+    // killall -HUP
+    /*
+    @objc func killallHUP(_ sender: Any) {
+        guard let bundleExecutable = Bundle.main.object(forInfoDictionaryKey: "CFBundleExecutable") as? String else { return }
+        let killall = "/usr/bin/killall"
+        let task = Process()
+        task.arguments = ["-HUP", bundleExecutable]
+        if #available(macOS 13.0, *) {
+            task.executableURL = URL(filePath: killall)
+            do { try task.run() } catch { NSLog("Error running command: \(error)") }
+        } else {
+            // Fallback on earlier versions
+            task.launchPath = killall
+            task.launch()
+            // task.waitUntilExit()
+        }
+    }
+     */
+
+    // kill -HUP
+    @objc func killHUP(_ sender: Any) {
+        let delay = 3.0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: { kill(getpid(), SIGHUP) })
     }
 
     // direct mode
