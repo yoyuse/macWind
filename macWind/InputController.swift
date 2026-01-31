@@ -176,16 +176,25 @@ class InputController: IMKInputController {
             self.dic = dic as! [String:[[String?]]]
             self.kanjiToYomis = kanjiToYomis as! [String:[String]]
         } else {
-            guard let builtinDic = Bundle.main.path(forResource: "sms_utf8", ofType: "txt") else { return }
-            readDic(builtinDic)
+            // guard let builtinDic = Bundle.main.path(forResource: "sms_utf8", ofType: "txt") else { return }
+            // guard let builtinDic = Bundle.main.path(forResource: "kanjidic_sms_utf8", ofType: "txt") else { return }
+            // readDic(builtinDic)
+            guard let appSupportURL = getApplicationSupportDirectory() else { return }
+            let userDic = appSupportURL.appendingPathComponent("sms_utf8.txt").resolvingSymlinksInPath().path
+            if !readDic(userDic) { NSWorkspace.shared.open(appSupportURL) }
             Cache.shared.setObject(dic as AnyObject, forKey: "dic" as AnyObject)
             Cache.shared.setObject(kanjiToYomis as AnyObject, forKey: "kanjiToYomis" as AnyObject)
         }
     }
 
     // MARK: - dic
-    func readDic(_ path: String) {
+    @discardableResult
+    func readDic(_ path: String) -> Bool {
         do {
+            // clear
+            dic = [:]
+            kanjiToYomis = [:]
+            //
             let nsPattern = try NSRegularExpression(pattern: String(repeating: "(  |!-|[^ ])", count: 40))
             let buf = try String(contentsOfFile: path, encoding: .utf8)
             // BADHACK
@@ -220,7 +229,8 @@ class InputController: IMKInputController {
                     return ret
                 }
             }
-        } catch let error { NSLog("%@", error.localizedDescription) }
+        } catch let error { print(error.localizedDescription); return false }
+        return true
     }
 
     func lookPages(_ yomi: String) -> [[String?]]? {
@@ -295,6 +305,12 @@ class InputController: IMKInputController {
         menuItem = NSMenuItem(title: "WAVE DASH / EM DASH", action: #selector(toggleDash(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
         menuItem.state = optDash ? .on : .off
+        // open dic directory
+        menuItem = NSMenuItem(title: "Open Config Folder", action: #selector(openAppSupport(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
+        // reload config
+        menuItem = NSMenuItem(title: "Reload Config", action: #selector(reloadConfig(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
         // killall -HUP
         // menuItem = NSMenuItem(title: "Restart macWind", action: #selector(killallHUP(_:)), keyEquivalent: "")
         // menu.addItem(menuItem)
@@ -355,6 +371,22 @@ class InputController: IMKInputController {
     @objc func toggleDash(_ sender: Any) {
         optDash.toggle()
         UserDefaults.standard.set(optDash, forKey: "optDash")
+    }
+
+    // open dic directory
+    @objc func openAppSupport(_ sender: Any) {
+        guard let appSupportURL = getApplicationSupportDirectory() else { return }
+        NSWorkspace.shared.open(appSupportURL)
+    }
+
+    // reload config
+    @objc func reloadConfig(_ sender: Any) {
+        // XXX: code copy
+        guard let appSupportURL = getApplicationSupportDirectory() else { return }
+        let userDic = appSupportURL.appendingPathComponent("sms_utf8.txt").resolvingSymlinksInPath().path
+        if !readDic(userDic) { NSWorkspace.shared.open(appSupportURL) }
+        Cache.shared.setObject(dic as AnyObject, forKey: "dic" as AnyObject)
+        Cache.shared.setObject(kanjiToYomis as AnyObject, forKey: "kanjiToYomis" as AnyObject)
     }
 
     // killall -HUP
@@ -806,5 +838,25 @@ extension Array where Element: Hashable {
     mutating func insertUnique(_ newElement: Element) {
         insert(newElement, at: 0)
         self = unique()
+    }
+}
+
+// MARK: - Application Support directory
+
+func getApplicationSupportDirectory() -> URL? {
+    let fileManager = FileManager.default
+    //
+    guard let bundleName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String else { return nil }
+    //
+    do {
+        let appSupportURL = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let appSpecificSupportURL = appSupportURL.appendingPathComponent(bundleName)
+        if !fileManager.fileExists(atPath: appSpecificSupportURL.path) {
+            try fileManager.createDirectory(at: appSpecificSupportURL, withIntermediateDirectories: true, attributes: nil)
+        }
+        return appSpecificSupportURL
+    } catch {
+        print("Error getting or creating Application Support directory: \(error.localizedDescription)")
+        return nil
     }
 }

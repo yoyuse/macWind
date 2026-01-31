@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		D01E5F3A2F23DB640004EFF6 /* sms_utf8.txt in Resources */ = {isa = PBXBuildFile; fileRef = D01E5F392F23DB640004EFF6 /* sms_utf8.txt */; };
 		D03425A82F23C4F8002D3CBD /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03425A72F23C4F8002D3CBD /* AppDelegate.swift */; };
 		D03425AA2F23C4FA002D3CBD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D03425A92F23C4FA002D3CBD /* Assets.xcassets */; };
 		D03425AD2F23C4FB002D3CBD /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = D03425AB2F23C4FB002D3CBD /* MainMenu.xib */; };
@@ -18,7 +17,6 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		D01E5F392F23DB640004EFF6 /* sms_utf8.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = sms_utf8.txt; sourceTree = "<group>"; };
 		D03425A42F23C4F8002D3CBD /* macWind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = macWind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D03425A72F23C4F8002D3CBD /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		D03425A92F23C4FA002D3CBD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -70,7 +68,6 @@
 				D03425B62F23C85E002D3CBD /* KeyEventExpression.swift */,
 				D03425B82F23C8F9002D3CBD /* Helper.swift */,
 				D03425BA2F23C961002D3CBD /* Cache.swift */,
-				D01E5F392F23DB640004EFF6 /* sms_utf8.txt */,
 			);
 			path = macWind;
 			sourceTree = "<group>";
@@ -135,7 +132,6 @@
 			files = (
 				D03425AA2F23C4FA002D3CBD /* Assets.xcassets in Resources */,
 				D03425AD2F23C4FB002D3CBD /* MainMenu.xib in Resources */,
-				D01E5F3A2F23DB640004EFF6 /* sms_utf8.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -289,7 +285,7 @@
 				CODE_SIGN_ENTITLEMENTS = macWind/macWind.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = macWind/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -300,7 +296,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 11.0;
-				MARKETING_VERSION = 1.0.16;
+				MARKETING_VERSION = 1.0.17;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gmail.yoyuse.inputmethod.macWind;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -316,7 +312,7 @@
 				CODE_SIGN_ENTITLEMENTS = macWind/macWind.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = macWind/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -327,7 +323,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 11.0;
-				MARKETING_VERSION = 1.0.16;
+				MARKETING_VERSION = 1.0.17;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gmail.yoyuse.inputmethod.macWind;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
