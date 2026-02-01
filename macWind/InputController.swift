@@ -23,7 +23,8 @@ enum CommitType {
 @objc(InputController)
 class InputController: IMKInputController {
     //
-    var romanRules: [String:String] = [
+    var romanRules: [String:String] = [:]
+    var builtinRomanRules: [String:String] = [
         "a":"ｱ", "i":"ｲ", "u":"ｳ", "e":"ｴ", "o":"ｵ",
         "ka":"ｶ", "ki":"ｷ", "ku":"ｸ", "ke":"ｹ", "ko":"ｺ",
         "ca":"ｶ", "ci":"ｷ", "cu":"ｸ", "ce":"ｹ", "co":"ｺ",
@@ -78,10 +79,7 @@ class InputController: IMKInputController {
         "v":"ｯ", "w":"ｯ", "x":"ｯ", "y":"ｯ", "z":"ｯ",
         "-":"ｰ",
         "[":"｢", "]":"｣",
-        // ":":":"
-        // 追加のルール
-        "xb":"\u{ff9e}", // 半角の濁点
-        "xp":"\u{ff9f}", // 半角の半濁点
+        ":":":"
     ]
     var punctRulesKutouten: [String:String] = [".":"｡", ",":"､", "/":"･"]
     var punctRulesPeriodComma: [String:String] = ["/":"･"]
@@ -153,8 +151,6 @@ class InputController: IMKInputController {
         //
         super.init(server: server, delegate: delegate, client: inputClient)
         //
-        romanPattern = makeRomanPattern(rules: romanRules)
-        //
         // options
         UserDefaults.standard.register(defaults: ["optKanaPreview": false])
         optKanaPreview = UserDefaults.standard.bool(forKey: "optKanaPreview")
@@ -171,20 +167,15 @@ class InputController: IMKInputController {
             bundleIdentifier = textInput.bundleIdentifier()
         }
         // dic
-        // if let dic = Cache.shared.object(forKey: "dic" as AnyObject) { self.dic = dic as! [String:[[String?]]] }
         if let dic = Cache.shared.object(forKey: "dic" as AnyObject), let kanjiToYomis = Cache.shared.object(forKey: "kanjiToYomis" as AnyObject) {
             self.dic = dic as! [String:[[String?]]]
             self.kanjiToYomis = kanjiToYomis as! [String:[String]]
-        } else {
-            // guard let builtinDic = Bundle.main.path(forResource: "sms_utf8", ofType: "txt") else { return }
-            // guard let builtinDic = Bundle.main.path(forResource: "kanjidic_sms_utf8", ofType: "txt") else { return }
-            // readDic(builtinDic)
-            guard let appSupportURL = getApplicationSupportDirectory() else { return }
-            let userDic = appSupportURL.appendingPathComponent("sms_utf8.txt").resolvingSymlinksInPath().path
-            if !readDic(userDic) { NSWorkspace.shared.open(appSupportURL) }
-            Cache.shared.setObject(dic as AnyObject, forKey: "dic" as AnyObject)
-            Cache.shared.setObject(kanjiToYomis as AnyObject, forKey: "kanjiToYomis" as AnyObject)
-        }
+        } else { reloadDic(self) }
+        // roman rules
+        if let romanRules = Cache.shared.object(forKey: "romanRules" as AnyObject), let romanPattern = Cache.shared.object(forKey: "romanPattern" as AnyObject) {
+            self.romanRules = romanRules as! [String:String]
+            self.romanPattern = romanPattern as? NSRegularExpression
+        } else { reloadRomanRules(self) }
     }
 
     // MARK: - dic
@@ -245,6 +236,27 @@ class InputController: IMKInputController {
         showVKB(client, state: page, info: info)
     }
 
+    // MARK: - romanRules
+    @discardableResult
+    func readRomanRules(_ path: String) -> Bool {
+        do {
+            romanRules = [:]
+            //
+            let buf = try String(contentsOfFile: path, encoding: .utf8)
+            buf.enumerateLines { [weak self] (line, stop) in
+                let ary = line.components(separatedBy: "\t")
+                if 2 <= ary.count {
+                    let roman = ary[0]
+                    var kana = ary[1]
+                    kana = kana == "゛" ? "\u{ff9e}" : kana == "゜" ? "\u{ff9f}" : kana.hiraganaToKatakana().zenkakuToHankaku()
+                    guard let self = self else { return }
+                    self.romanRules[roman] = kana
+                }
+            }
+        } catch let error { print(error.localizedDescription); return false }
+        return true
+    }
+
     // MARK: - romanToKana
     func makeRomanPattern(rules: [String:String]) -> NSRegularExpression? {
         let sorted = rules.sorted { $1.key.count < $0.key.count } .map { $0.key }
@@ -267,7 +279,8 @@ class InputController: IMKInputController {
         while let match = regex.firstMatch(in: roman, range: NSRange(location: 0, length: roman.count)) {
             let nsRoman = roman as NSString
             let noKana = nsRoman.substring(with: match.range(at: 1))
-            let kana = romanRules[(nsRoman.substring(with: match.range(at: 2)) as String).lowercased()]!
+            let match2 = nsRoman.substring(with: match.range(at: 2)) as String
+            let kana = romanRules[match2] ?? romanRules[match2.lowercased()] ?? match2
             ret += noKana + kana // XXX
             roman = nsRoman.substring(with: match.range(at: 3))
         }
@@ -308,8 +321,11 @@ class InputController: IMKInputController {
         // open dic directory
         menuItem = NSMenuItem(title: "Open Config Folder", action: #selector(openAppSupport(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
-        // reload config
-        menuItem = NSMenuItem(title: "Reload Config", action: #selector(reloadConfig(_:)), keyEquivalent: "")
+        // reload dic
+        menuItem = NSMenuItem(title: "Reload Dic", action: #selector(reloadDic(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
+        // reload roman rules
+        menuItem = NSMenuItem(title: "Reload Roman Rules", action: #selector(reloadRomanRules(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
         // killall -HUP
         // menuItem = NSMenuItem(title: "Restart macWind", action: #selector(killallHUP(_:)), keyEquivalent: "")
@@ -379,14 +395,24 @@ class InputController: IMKInputController {
         NSWorkspace.shared.open(appSupportURL)
     }
 
-    // reload config
-    @objc func reloadConfig(_ sender: Any) {
-        // XXX: code copy
+    // reload dic
+    @objc func reloadDic(_ sender: Any) {
         guard let appSupportURL = getApplicationSupportDirectory() else { return }
         let userDic = appSupportURL.appendingPathComponent("sms_utf8.txt").resolvingSymlinksInPath().path
         if !readDic(userDic) { NSWorkspace.shared.open(appSupportURL) }
         Cache.shared.setObject(dic as AnyObject, forKey: "dic" as AnyObject)
         Cache.shared.setObject(kanjiToYomis as AnyObject, forKey: "kanjiToYomis" as AnyObject)
+    }
+
+    // reload roman rules
+    @objc func reloadRomanRules(_ sender: Any) {
+        guard let appSupportURL = getApplicationSupportDirectory() else { return }
+        let romanRulesFile = appSupportURL.appendingPathComponent("roman_rules.txt").resolvingSymlinksInPath().path
+        // if !readRomanRules(romanRulesFile) { NSWorkspace.shared.open(appSupportURL) } // XXX
+        if !readRomanRules(romanRulesFile) { romanRules = builtinRomanRules }
+        romanPattern = makeRomanPattern(rules: romanRules)
+        Cache.shared.setObject(romanRules as AnyObject, forKey: "romanRules" as AnyObject)
+        Cache.shared.setObject(romanPattern as AnyObject, forKey: "romanPattern" as AnyObject)
     }
 
     // killall -HUP
