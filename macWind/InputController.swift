@@ -294,10 +294,14 @@ class InputController: IMKInputController {
         var menuItem: NSMenuItem
         // version
         menu.addItem(withTitle: "Version " + versionString(), action: nil, keyEquivalent: "")
+        //
+        menu.addItem(.separator())
         // eisu mode
         menuItem = NSMenuItem(title: "Eisu Mode", action: #selector(toggleEisuMode(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
         menuItem.state = eisuMode ? .on : .off
+        //
+        menu.addItem(.separator())
         // kana preview
         menuItem = NSMenuItem(title: "Kana Preview", action: #selector(toggleKanaPreview(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
@@ -318,6 +322,8 @@ class InputController: IMKInputController {
         menuItem = NSMenuItem(title: "WAVE DASH / EM DASH", action: #selector(toggleDash(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
         menuItem.state = optDash ? .on : .off
+        //
+        menu.addItem(.separator())
         // open dic directory
         menuItem = NSMenuItem(title: "Open Config Folder", action: #selector(openAppSupport(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
@@ -333,6 +339,8 @@ class InputController: IMKInputController {
         // kill -HUP
         menuItem = NSMenuItem(title: "kill -HUP", action: #selector(killHUP(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
+        //
+        menu.addItem(.separator())
         // direct mode
         var localizedName = bundleIdentifier ?? "?"
         if let identifier = bundleIdentifier {
@@ -523,7 +531,12 @@ class InputController: IMKInputController {
             return true
         case "S-space":
             if eisuMode { return false }
-            if converting { return true }
+            if converting {
+                if pageNo == 0 { pageNo = pages!.count - 1 }
+                else { pageNo -= 1 }
+                updateView()
+                return true
+            }
             if isEmpty {
                 if optZenkakuSpace {
                     setPreedit(string: " ")
@@ -667,8 +680,7 @@ private extension InputController {
         showPreedit(client: client)
         // yomis postview
         if optYomisPostview && commitType == .kanji {
-            let postView = s + " " + (kanjiToYomis[s] ?? []).joined(separator: ":")
-            // Log(postView)
+            let postView = s + " " + (kanjiToYomis[s] ?? []).unique().joined(separator: ":")
             showPreview(client, string: postView)
         }
     }
