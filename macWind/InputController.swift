@@ -78,11 +78,13 @@ class InputController: IMKInputController {
         "p":"ｯ", "q":"ｯ", "r":"ｯ", "s":"ｯ", "t":"ｯ",
         "v":"ｯ", "w":"ｯ", "x":"ｯ", "y":"ｯ", "z":"ｯ",
         "-":"ｰ",
+        ",":"､", ".":"｡", "/":"･",
         "[":"｢", "]":"｣",
         ":":":"
     ]
-    var punctRulesKutouten: [String:String] = [".":"｡", ",":"､", "/":"･"]
-    var punctRulesPeriodComma: [String:String] = ["/":"･"]
+    // var punctRulesKutouten: [String:String] = [".":"｡", ",":"､", "/":"･"]
+    // var punctRulesPeriodComma: [String:String] = ["/":"･"]
+    var punctRules: [String:String] = ["｡":".", "､":","]
     var dashRules: [String:String] = ["～":"〜", "―":"—"]
     //
     var romanPattern: NSRegularExpression?
@@ -265,6 +267,7 @@ class InputController: IMKInputController {
         return try? NSRegularExpression(pattern: "(.*?)(\(pattern))(.*)$", options: .caseInsensitive)
     }
 
+    /*
     func romanToKana(_ string: String) -> String {
         var ret = romanToYomi(string)
         let rules = optPeriodComma ? punctRulesPeriodComma : punctRulesKutouten
@@ -285,6 +288,34 @@ class InputController: IMKInputController {
             roman = nsRoman.substring(with: match.range(at: 3))
         }
         return ret + roman
+    }
+     */
+
+    func romanToKana(_ string: String) -> String {
+        var ret = romanToYomi(string, kutouten: true)
+        if optPeriodComma {
+            for rule in punctRules { ret = ret.replacingOccurrences(of: rule.key, with: rule.value)}
+        }
+        return ret
+    }
+
+    func romanToYomi(_ romanString: String, kutouten: Bool = false) -> String {
+        var roman = romanString
+        guard let regex = romanPattern else { return roman }
+        var ret = ""
+        while let match = regex.firstMatch(in: roman, range: NSRange(location: 0, length: roman.count)) {
+            let nsRoman = roman as NSString
+            let noKana = nsRoman.substring(with: match.range(at: 1))
+            let match2 = nsRoman.substring(with: match.range(at: 2)) as String
+            let kana = romanRules[match2] ?? romanRules[match2.lowercased()] ?? match2
+            ret += noKana + kana // XXX
+            roman = nsRoman.substring(with: match.range(at: 3))
+        }
+        ret = ret + roman
+        if !kutouten {
+            for rule in punctRules { ret = ret.replacingOccurrences(of: rule.key, with: rule.value)}
+        }
+        return ret
     }
 
     // MARK: - menu
