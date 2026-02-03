@@ -657,9 +657,6 @@ class InputController: IMKInputController {
         if let index = index, converting, 0 <= index && index < page!.count {
             if let ch = page![index] {
                 kanji = ch
-                if optDash {
-                    for rule in dashRules { kanji = kanji.replacingOccurrences(of: rule.key, with: rule.value) }
-                }
                 commitComposition(client: client, commitType: .kanji)
                 return true
             }
@@ -699,12 +696,18 @@ private extension InputController {
         case .kanji: s = kanji
         case .zenkakuASCII: s = zenkakuASCII
         }
-        if !s.isEmpty {
+        //
+        var filtered = s
+        if commitType == .kanji && optDash {
+            for rule in dashRules { filtered = filtered.replacingOccurrences(of: rule.key, with: rule.value) }
+        }
+        //
+        if !filtered.isEmpty {
             if remember{
                 lastRoman = roman
-                lastCommit = s
+                lastCommit = filtered
             }
-            client.insertText(s, replacementRange: replacementRange)
+            client.insertText(filtered, replacementRange: replacementRange)
         }
         pages = nil
         clearPreedit()
