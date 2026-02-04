@@ -211,7 +211,7 @@ class VKBView: NSView {
     }
 
     func drawFrame() {
-        let path = NSBezierPath(rect: CGRect(x: 0, y: 0, width: VKBView.keySize * 10 + VKBView.gap + VKBView.margin * 2, height: VKBView.keySize * 4 + VKBView.barSize + VKBView.margin * 2 ))
+        let path = NSBezierPath(rect: CGRect(x: 0, y: 0, width: VKBView.keySize * 10 + VKBView.gap + VKBView.margin * 2, height: VKBView.keySize * 4 + VKBView.barSize + VKBView.margin * 2))
         path.lineWidth = 1
         // NSColor.controlShadowColor.set()
         // NSColor.separatorColor.set()

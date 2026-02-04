@@ -147,6 +147,9 @@ class InputController: IMKInputController {
             return 0 < pages.count
         }
     }
+    // MODETIPS
+    var timer: Timer = Timer()
+    // /MODETIPS
 
     // MARK: - init
     override init!(server: IMKServer!, delegate: Any!, client inputClient: Any!) {
@@ -786,8 +789,21 @@ extension InputController {
     override func activateServer(_ sender: Any!) {
         guard let client = sender as? IMKTextInput else { currentClient = nil; return }
         currentClient = client
-        showMode(client)
+        // MODETIPS
+        // showMode(client)
+        timer.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: false) { _ in self.showMode(client) }
+        // Log("activateServer")
+        // /MODETIPS
     }
+
+    // MODETIPS
+    override func deactivateServer(_ sender: Any!) {
+        hideMode()
+        timer.invalidate()
+        // Log("deactivateServer")
+    }
+    // /MODETIPS
 
     // show mode tips near cursor
     func showMode(_ client: IMKTextInput) {
@@ -796,6 +812,12 @@ extension InputController {
         let image = directMode ? "mode-direct" : bundleIdentifier != nil ? (eisuMode ? "mode-eisu" : "mode-kana") : (eisuMode ? "mode-unknown-eisu" : "mode-unknown-kana")
         HelperController.shared.showHelper(cursorRect: cursorRect, image: NSImage(named: image)!)
     }
+
+    // MODETIPS
+    func hideMode() {
+        HelperController.shared.hideHelper()
+    }
+    // /MODETIPS
 
     // kana preview
     func showPreview(_ client: IMKTextInput, string: String) {
