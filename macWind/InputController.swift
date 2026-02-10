@@ -858,10 +858,14 @@ extension InputController {
 extension InputController {
     func revert(client: IMKTextInput) {
         var range = client.selectedRange()
-        let length = lastCommit.count
+        // REVERTHANKAKUKANA
+        // let length = lastCommit.count
+        let length = (lastCommit as NSString).length
+        // /REVERTHANKAKUKANA
         if range.length == 0 { range = NSMakeRange(range.location - length, length) }
         var actualRange = range
         let string = client.string(from: range, actualRange: &actualRange)
+        // Log("lastCommit=\(lastCommit) length=\(length) stirng=\(string ?? "nil")")
         if let string = string, string == lastCommit { } else { actualRange = client.selectedRange() }
         setPreedit(string: lastRoman)
         showPreedit(client: client, replacementRange: actualRange)
