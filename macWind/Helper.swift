@@ -110,6 +110,14 @@ class HelperController: NSObject {
         helperPanel.orderOut(nil)
     }
 
+    // HIDEPOSTVIEW
+    func hideHelper(fadeDelay: Double) {
+        helperTimer?.invalidate()
+        opacity = 100
+        helperTimer = Timer.scheduledTimer(timeInterval: fadeDelay, target: self, selector: #selector(helperFadeStart(timer:)), userInfo: nil, repeats: false)
+    }
+    // /HIDEPOSTVIEW
+
     @objc func helperFadeStart(timer: Timer) {
         helperTimer?.invalidate()
         helperTimer = Timer.scheduledTimer(timeInterval: 0.05, target: self, selector: #selector(helperFade(timer:)), userInfo: nil, repeats: true)

@@ -733,6 +733,9 @@ private extension InputController {
         if optYomisPostview && commitType == .kanji {
             let postView = s + " " + (kanjiToYomis[s] ?? []).unique().joined(separator: ":")
             showPreview(client, string: postView)
+            // HIDEPOSTVIEW
+            hidePreview(fadeDelay: 5.0)
+            // /HIDEPOSTVIEW
         }
     }
 
@@ -829,6 +832,12 @@ extension InputController {
     func hidePreview() {
         HelperController.shared.hideHelper()
     }
+
+    // HIDEPOSTVIEW
+    func hidePreview(fadeDelay: Double) {
+        HelperController.shared.hideHelper(fadeDelay: fadeDelay)
+    }
+    // /HIDEPOSTVIEW
 
     func autoPreview() {
         if let client = currentClient, optKanaPreview {
