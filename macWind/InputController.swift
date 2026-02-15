@@ -532,8 +532,9 @@ class InputController: IMKInputController {
             if isEmpty { eisuMode.toggle(); return true}
             commitComposition(client: client, commitType: .roman)
             return true
-        case "space":
+        case "space", "C-j":
             if eisuMode { return false }
+            if kee == "C-j" && isEmpty { return false }
             if isEmpty {
                 if optZenkakuSpace {
                     setPreedit(string: " ")
