@@ -92,8 +92,10 @@ class InputController: IMKInputController {
     var roman: String = "" { didSet { autoPreview() } }
     var yomi: String { get { return romanToYomi(roman) } }
     var hankakuKana: String { get { return romanToKana(roman) } }
-    var hiragana: String { get { return romanToKana(roman).hankakuToZenkaku(asciiToZenkaku: !optHankakuASCII).katakanaToHiragana() } }
-    var katakana: String { get { return romanToKana(roman).hankakuToZenkaku(asciiToZenkaku: !optHankakuASCII) } }
+    // var hiragana: String { get { return romanToKana(roman).hankakuToZenkaku(asciiToZenkaku: !optHankakuASCII).katakanaToHiragana() } }
+    // var katakana: String { get { return romanToKana(roman).hankakuToZenkaku(asciiToZenkaku: !optHankakuASCII) } }
+    var hiragana: String { get { return romanToKana(roman).hankakuToZenkaku().katakanaToHiragana() } }
+    var katakana: String { get { return romanToKana(roman).hankakuToZenkaku() } }
     var kanji: String = ""
     var zenkakuASCII: String { get { return roman.hankakuToZenkaku() } }
     var lastRoman: String = ""
@@ -111,7 +113,7 @@ class InputController: IMKInputController {
     var optZenkakuSpace: Bool = false
     var optPeriodComma: Bool = false
     var optDash: Bool = false
-    var optHankakuASCII: Bool = false
+    // var optHankakuASCII: Bool = false
     // direct mode
     var bundleIdentifier: String?
     var directMode: Bool {
@@ -168,8 +170,8 @@ class InputController: IMKInputController {
         optPeriodComma = UserDefaults.standard.bool(forKey: "optPeriodComma")
         UserDefaults.standard.register(defaults: ["optDash": false])
         optDash = UserDefaults.standard.bool(forKey: "optDash")
-        UserDefaults.standard.register(defaults: ["optHankakuASCII": false])
-        optHankakuASCII = UserDefaults.standard.bool(forKey: "optHankakuASCII")
+        // UserDefaults.standard.register(defaults: ["optHankakuASCII": false])
+        // optHankakuASCII = UserDefaults.standard.bool(forKey: "optHankakuASCII")
         // direct mode
         if let textInput = inputClient as? IMKTextInput {
             bundleIdentifier = textInput.bundleIdentifier()
@@ -360,9 +362,9 @@ class InputController: IMKInputController {
         menu.addItem(menuItem)
         menuItem.state = optDash ? .on : .off
         // hankaku ASCII
-        menuItem = NSMenuItem(title: "Hankaku ASCII", action: #selector(toggleHankakuASCII(_:)), keyEquivalent: "")
-        menu.addItem(menuItem)
-        menuItem.state = optHankakuASCII ? .on : .off
+        // menuItem = NSMenuItem(title: "Hankaku ASCII", action: #selector(toggleHankakuASCII(_:)), keyEquivalent: "")
+        // menu.addItem(menuItem)
+        // menuItem.state = optHankakuASCII ? .on : .off
         //
         menu.addItem(.separator())
         // open dic directory
@@ -439,10 +441,12 @@ class InputController: IMKInputController {
     }
 
     // hankaku ASCII
+    /*
     @objc func toggleHankakuASCII(_ sender: Any) {
         optHankakuASCII.toggle()
         UserDefaults.standard.set(optHankakuASCII, forKey: "optHankakuASCII")
     }
+     */
 
     // open dic directory
     @objc func openAppSupport(_ sender: Any) {
@@ -718,7 +722,7 @@ private extension InputController {
         if commitType == .kanji && optDash {
             for rule in dashRules { filtered = filtered.replacingOccurrences(of: rule.key, with: rule.value) }
         }
-        if commitType == .kanji && optHankakuASCII { filtered = filtered.zenkakuToASCII() }
+        // if commitType == .kanji && optHankakuASCII { filtered = filtered.zenkakuToASCII() }
         //
         if !filtered.isEmpty {
             if remember{
@@ -930,13 +934,13 @@ extension String {
     // static let HankakuZenkakuSpecialRules = ["ﾜﾟ":"ヮ", "ｲﾟ":"ヰ", "ｴﾟ":"ヱ", "ｶﾟ":"ヵ", "ｹﾟ":"ヶ", "\u{ff9e}":"゛", "\u{ff9f}":"゜"]
     static let HankakuZenkakuSpecialRules = ["ﾜﾟ":"ヮ", "ｲﾟ":"ヰ", "ｴﾟ":"ヱ", "ｶﾟ":"ヵ", "ｹﾟ":"ヶ"]
 
-    func hankakuToZenkaku(asciiToZenkaku: Bool = true) -> String {
+    func hankakuToZenkaku(/* asciiToZenkaku: Bool = true */) -> String {
         var ret = self
         for rule in String.HankakuZenkakuSpecialRules {
             ret = ret.replacingOccurrences(of: rule.key, with: rule.value)
         }
         ret = ret.applyingTransform(.fullwidthToHalfwidth, reverse: true) ?? ret
-        if !asciiToZenkaku { ret = ret.zenkakuToASCII() }
+        // if !asciiToZenkaku { ret = ret.zenkakuToASCII() }
         return ret
     }
 
@@ -951,6 +955,7 @@ extension String {
 }
 
 // MARK: - hankaku ASCII
+/*
 extension String {
     static let zenkakuASCII = "　！＂＃＄％＆＇（）＊＋，－．／０１２３４５６７８９：；＜＝＞？＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ｛｜｝～".map { String($0) }
 
@@ -962,6 +967,7 @@ extension String {
         }.joined()
     }
 }
+ */
 
 // MARK: - unique
 // - 【Swift】Arrayからユニークな順序付きリストへの変換を超絶シンプルに書く - Qiita
