@@ -108,6 +108,7 @@ class InputController: IMKInputController {
         didSet { if let client = currentClient { showMode(client) } }
     }
     // options
+    var optDvorak: Bool = false
     var optKanaPreview: Bool = false { didSet { autoPreview() } }
     var optYomisPostview: Bool = false { didSet { if !optYomisPostview && isEmpty { hidePreview() } } } // XXX
     var optZenkakuSpace: Bool = false
@@ -131,7 +132,9 @@ class InputController: IMKInputController {
         }
     }
     // //
-    var keys = "1234567890qwertyuiopasdfghjkl;zxcvbnm,./".map { $0 }
+    var keysQWERTY = "1234567890qwertyuiopasdfghjkl;zxcvbnm,./".map { $0 }
+    var keysDvorak = "1234567890',.pyfgcrlaoeuidhtns;qjkxbmwvz".map { $0 }
+    var keys: [String.Element] { get { return optDvorak ? keysDvorak : keysQWERTY } }
     var dic: [String:[[String?]]] = [:]
     var kanjiToYomis: [String:[String]] = [:]
     var pages: [[String?]]? = nil
@@ -160,6 +163,8 @@ class InputController: IMKInputController {
         super.init(server: server, delegate: delegate, client: inputClient)
         //
         // options
+        UserDefaults.standard.register(defaults: ["optDvorak": false])
+        optDvorak = UserDefaults.standard.bool(forKey: "optDvorak")
         UserDefaults.standard.register(defaults: ["optKanaPreview": false])
         optKanaPreview = UserDefaults.standard.bool(forKey: "optKanaPreview")
         UserDefaults.standard.register(defaults: ["optYomisPostview": false])
@@ -341,6 +346,10 @@ class InputController: IMKInputController {
         menuItem.state = eisuMode ? .on : .off
         //
         menu.addItem(.separator())
+        // dvorak keyboard
+        menuItem = NSMenuItem(title: "Dvorak Keyboard", action: #selector(toggleDvorak(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
+        menuItem.state = optDvorak ? .on : .off
         // kana preview
         menuItem = NSMenuItem(title: "Kana Preview", action: #selector(toggleKanaPreview(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
@@ -408,6 +417,12 @@ class InputController: IMKInputController {
     // eisu mode
     @objc func toggleEisuMode(_ sender: Any) {
         eisuMode.toggle()
+    }
+
+    // dvorak keyboard
+    @objc func toggleDvorak(_ sender: Any) {
+        optDvorak.toggle()
+        UserDefaults.standard.set(optDvorak, forKey: "optDvorak")
     }
 
     // kana preview
