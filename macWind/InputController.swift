@@ -752,9 +752,9 @@ private extension InputController {
         // yomis postview
         if optYomisPostview && commitType == .kanji {
             let postView = s + " " + (kanjiToYomis[s] ?? []).unique().joined(separator: ":")
-            showPreview(client, string: postView)
+            showPreview(client, string: postView, fadeDelay: 5.0)
             // HIDEPOSTVIEW
-            hidePreview(fadeDelay: 5.0)
+            // hidePreview(fadeDelay: 5.0)
             // /HIDEPOSTVIEW
         }
     }
@@ -843,10 +843,10 @@ extension InputController {
     // /MODETIPS
 
     // kana preview
-    func showPreview(_ client: IMKTextInput, string: String) {
+    func showPreview(_ client: IMKTextInput, string: String, fadeDelay: Double? = nil) {
         var cursorRect: NSRect = .init()
         let _ = client.attributes(forCharacterIndex: 0, lineHeightRectangle: &cursorRect)
-        HelperController.shared.showHelper(cursorRect: cursorRect, string: string)
+        HelperController.shared.showHelper(cursorRect: cursorRect, string: string, fadeDelay: fadeDelay)
     }
 
     func hidePreview() {
@@ -854,9 +854,11 @@ extension InputController {
     }
 
     // HIDEPOSTVIEW
+    /*
     func hidePreview(fadeDelay: Double) {
         HelperController.shared.hideHelper(fadeDelay: fadeDelay)
     }
+     */
     // /HIDEPOSTVIEW
 
     func autoPreview() {
