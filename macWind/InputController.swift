@@ -156,6 +156,21 @@ class InputController: IMKInputController {
     var timer: Timer = Timer()
     // /MODETIPS
 
+    // WINDOW
+    var configPanel: NSPanel?
+    var dicPopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
+    var romanRulesPopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
+    var dicFilename: String? {
+        get { return UserDefaults.standard.string(forKey: "dicFilename") }
+        set(filename) { UserDefaults.standard.set(filename, forKey: "dicFilename") }
+    }
+    var romanRulesFilename: String? {
+        get { return UserDefaults.standard.string(forKey: "romanRulesFilename") }
+        set(filename) { UserDefaults.standard.set(filename, forKey: "romanRulesFilename") }
+    }
+    var builtinName = "(built-in)"
+    // /WINDOW
+
     // MARK: - init
     override init!(server: IMKServer!, delegate: Any!, client inputClient: Any!) {
         printable = CharacterSet.alphanumerics.union(CharacterSet.punctuationCharacters).union(.symbols) // XXX
@@ -177,6 +192,10 @@ class InputController: IMKInputController {
         optDash = UserDefaults.standard.bool(forKey: "optDash")
         // UserDefaults.standard.register(defaults: ["optHankakuASCII": false])
         // optHankakuASCII = UserDefaults.standard.bool(forKey: "optHankakuASCII")
+        // WINDOW
+        UserDefaults.standard.register(defaults: ["dicFilename": builtinName])
+        UserDefaults.standard.register(defaults: ["romanRulesFilename": builtinName])
+        // /WINDOW
         // direct mode
         if let textInput = inputClient as? IMKTextInput {
             bundleIdentifier = textInput.bundleIdentifier()
@@ -185,12 +204,56 @@ class InputController: IMKInputController {
         if let dic = Cache.shared.object(forKey: "dic" as AnyObject), let kanjiToYomis = Cache.shared.object(forKey: "kanjiToYomis" as AnyObject) {
             self.dic = dic as! [String:[[String?]]]
             self.kanjiToYomis = kanjiToYomis as! [String:[String]]
-        } else { reloadDic(self) }
+        } else { loadDic(filename: dicFilename ?? builtinName) }
         // roman rules
         if let romanRules = Cache.shared.object(forKey: "romanRules" as AnyObject), let romanPattern = Cache.shared.object(forKey: "romanPattern" as AnyObject) {
             self.romanRules = romanRules as! [String:String]
             self.romanPattern = romanPattern as? NSRegularExpression
-        } else { reloadRomanRules(self) }
+        } else { loadRomanRules(filename: romanRulesFilename ?? builtinName) }
+    }
+
+    // MARK: - load
+    func loadDic(filename: String) {
+        var realpath = filename
+        if filename == builtinName {
+            guard let builtinDic = Bundle.main.path(forResource: "kanjidic_sms_utf8", ofType: "txt") else { return }
+            realpath = builtinDic
+            if readDic(realpath) { dicFilename = builtinName } else { return }
+        } else {
+            guard let appSupportURL = getApplicationSupportDirectory() else { return }
+            let userpath = appSupportURL.appendingPathComponent(filename).resolvingSymlinksInPath().path
+            realpath = userpath
+            if readDic(realpath) { dicFilename = filename }
+            else {
+                guard let builtinDic = Bundle.main.path(forResource: "kanjidic_sms_utf8", ofType: "txt") else { return }
+                realpath = builtinDic
+                if readDic(realpath) { dicFilename = builtinName } else { return }
+            }
+        }
+        // Log(realpath)
+        Cache.shared.setObject(dic as AnyObject, forKey: "dic" as AnyObject)
+        Cache.shared.setObject(kanjiToYomis as AnyObject, forKey: "kanjiToYomis" as AnyObject)
+    }
+
+    func loadRomanRules(filename: String) {
+        var realpath = filename
+        if filename == builtinName {
+            romanRules = builtinRomanRules
+            romanRulesFilename = builtinName
+        } else {
+            guard let appSupportURL = getApplicationSupportDirectory() else { return }
+            let userpath = appSupportURL.appendingPathComponent(filename).resolvingSymlinksInPath().path
+            realpath = userpath
+            // Log(realpath)
+            if readRomanRules(realpath) { romanRulesFilename = filename }
+            else {
+                romanRules = builtinRomanRules
+                romanRulesFilename = builtinName
+            }
+        }
+        romanPattern = makeRomanPattern(rules: romanRules)
+        Cache.shared.setObject(romanRules as AnyObject, forKey: "romanRules" as AnyObject)
+        Cache.shared.setObject(romanPattern as AnyObject, forKey: "romanPattern" as AnyObject)
     }
 
     // MARK: - dic
@@ -220,7 +283,8 @@ class InputController: IMKInputController {
                 let pages = lines.joined(separator: "\n").components(separatedBy: "\n#\n").map { $0.replacingOccurrences(of: "\n", with: "") }.filter { !$0.isEmpty }
                 self.dic[yomi] = pages.map { page -> [String?] in
                     var ret: [String?] = []
-                    var str = page
+                    // var str = page
+                    let str = page
                     if let match = nsPattern.firstMatch(in: str, range: NSRange(location: 0, length: str.count)) {
                         let nsPage = str as NSString
                         for i in 1...40 {
@@ -376,6 +440,14 @@ class InputController: IMKInputController {
         // menuItem.state = optHankakuASCII ? .on : .off
         //
         menu.addItem(.separator())
+        // WINDOW
+        // open config panel
+        menuItem = NSMenuItem(title: "Config Panel", action: #selector(toggleConfigPanel(_:)), keyEquivalent: "")
+        menu.addItem(menuItem)
+        menuItem.state = configPanel != nil && configPanel!.isVisible ? .on : .off
+        // /WINDOW
+        // WINDOW
+        /*
         // open dic directory
         menuItem = NSMenuItem(title: "Open Config Folder", action: #selector(openAppSupport(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
@@ -391,6 +463,8 @@ class InputController: IMKInputController {
         // kill -HUP
         menuItem = NSMenuItem(title: "kill -HUP", action: #selector(killHUP(_:)), keyEquivalent: "")
         menu.addItem(menuItem)
+         */
+        // /WINDOW
         //
         menu.addItem(.separator())
         // direct mode
@@ -469,25 +543,19 @@ class InputController: IMKInputController {
         NSWorkspace.shared.open(appSupportURL)
     }
 
+    // WINDOW
+    /*
     // reload dic
     @objc func reloadDic(_ sender: Any) {
-        guard let appSupportURL = getApplicationSupportDirectory() else { return }
-        let userDic = appSupportURL.appendingPathComponent("sms_utf8.txt").resolvingSymlinksInPath().path
-        if !readDic(userDic) { NSWorkspace.shared.open(appSupportURL) }
-        Cache.shared.setObject(dic as AnyObject, forKey: "dic" as AnyObject)
-        Cache.shared.setObject(kanjiToYomis as AnyObject, forKey: "kanjiToYomis" as AnyObject)
+        loadDic(filename: "sms_utf8.txt")
     }
 
     // reload roman rules
     @objc func reloadRomanRules(_ sender: Any) {
-        guard let appSupportURL = getApplicationSupportDirectory() else { return }
-        let romanRulesFile = appSupportURL.appendingPathComponent("roman_rules.txt").resolvingSymlinksInPath().path
-        // if !readRomanRules(romanRulesFile) { NSWorkspace.shared.open(appSupportURL) } // XXX
-        if !readRomanRules(romanRulesFile) { romanRules = builtinRomanRules }
-        romanPattern = makeRomanPattern(rules: romanRules)
-        Cache.shared.setObject(romanRules as AnyObject, forKey: "romanRules" as AnyObject)
-        Cache.shared.setObject(romanPattern as AnyObject, forKey: "romanPattern" as AnyObject)
+        loadRomanRules(filename: "roman_rules.txt")
     }
+     */
+    // /WINDOW
 
     // killall -HUP
     /*
@@ -512,6 +580,7 @@ class InputController: IMKInputController {
     @objc func killHUP(_ sender: Any) {
         let delay = 3.0
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: { kill(getpid(), SIGHUP) })
+        // if let client = currentClient { deactivateServer(client) } // XXX: no effect?
     }
 
     // direct mode
@@ -810,6 +879,8 @@ private extension InputController {
 extension InputController {
     // show mode tips when activated
     override func activateServer(_ sender: Any!) {
+        super.activateServer(sender)
+        //
         guard let client = sender as? IMKTextInput else { currentClient = nil; return }
         currentClient = client
         // MODETIPS
@@ -822,6 +893,8 @@ extension InputController {
 
     // MODETIPS
     override func deactivateServer(_ sender: Any!) {
+        super.deactivateServer(sender)
+        //
         hideMode()
         timer.invalidate()
         // Log("deactivateServer")
@@ -1019,3 +1092,189 @@ func getApplicationSupportDirectory() -> URL? {
         return nil
     }
 }
+
+// MARK: - NSView
+// WINDOW
+// - AutoLayoutで使えそうなUIViewのConstraintsExtension #Swift - Qiita
+// - https://qiita.com/di_th_hm_ms/items/9262d0fb73441772d581
+extension NSView {
+    func anchor(top: NSLayoutYAxisAnchor? = nil,
+                left: NSLayoutXAxisAnchor? = nil,
+                bottom: NSLayoutYAxisAnchor? = nil,
+                right: NSLayoutXAxisAnchor? = nil,
+                paddingTop: CGFloat = 0,
+                paddingLeft: CGFloat = 0,
+                paddingBottom: CGFloat = 0,
+                paddingRight: CGFloat = 0,
+                width: CGFloat? = nil,
+                height: CGFloat? = nil) {
+        translatesAutoresizingMaskIntoConstraints = false
+        if let top = top { topAnchor.constraint(equalTo: top, constant: paddingTop).isActive = true }
+        if let left = left { leftAnchor.constraint(equalTo: left, constant: paddingLeft).isActive = true }
+        if let bottom = bottom { bottomAnchor.constraint(equalTo: bottom, constant: -paddingBottom).isActive = true }
+        if let right = right { rightAnchor.constraint(equalTo: right, constant: -paddingRight).isActive = true }
+        if let width = width { widthAnchor.constraint(equalToConstant: width).isActive = true }
+        if let height = height { heightAnchor.constraint(equalToConstant: height).isActive = true }
+    }
+
+    /* */
+
+    func center(inView view: NSView, yConstant: CGFloat? = 0) {
+        translatesAutoresizingMaskIntoConstraints = false
+        centerXAnchor.constraint(equalTo: view.centerXAnchor).isActive = true
+        centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: yConstant!).isActive = true
+    }
+
+    func centerX(inView view: NSView, topAnchor: NSLayoutYAxisAnchor? = nil, paddingTop: CGFloat? = 0) {
+        translatesAutoresizingMaskIntoConstraints = false
+        centerXAnchor.constraint(equalTo: view.centerXAnchor).isActive = true
+        if let topAnchor = topAnchor { self.topAnchor.constraint(equalTo: topAnchor, constant: paddingTop!).isActive = true }
+    }
+
+    func centerY(inView view: NSView, leftAnchor: NSLayoutXAxisAnchor? = nil, paddingLeft: CGFloat? = nil, constant: CGFloat? = 0) {
+        translatesAutoresizingMaskIntoConstraints = false
+        centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: constant!).isActive = true
+        if let leftAnchor = leftAnchor, let paddingLeft = paddingLeft { self.leftAnchor.constraint(equalTo: leftAnchor, constant: paddingLeft).isActive = true }
+    }
+
+    func setDimensions(width: CGFloat, height: CGFloat) {
+        translatesAutoresizingMaskIntoConstraints = false
+        widthAnchor.constraint(equalToConstant: width).isActive = true
+        heightAnchor.constraint(equalToConstant: height).isActive = true
+    }
+
+    func addConstraintsToFillView(_ view: NSView) {
+        translatesAutoresizingMaskIntoConstraints = false
+        anchor(top: topAnchor, left: view.leftAnchor, bottom: bottomAnchor, right: view.rightAnchor)
+    }
+}
+// /WINDOW
+
+// MARK: - config panel
+// WINDOW
+extension InputController {
+    func makeConfigPanel() -> NSPanel {
+        let viewController = NSViewController()
+        viewController.view = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 240))
+        //
+        let panel = NSPanel(contentRect: NSMakeRect(0, 0, 320, 240), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        //
+        panel.becomesKeyOnlyIfNeeded = false
+        panel.hidesOnDeactivate = false
+        // panel.isFloatingPanel = true
+        panel.isFloatingPanel = false
+        panel.level = .floating
+        //
+        panel.isReleasedWhenClosed = false
+        panel.title = "macWind"
+        panel.center()
+        panel.contentViewController = viewController
+        //
+        updateConfigPanel(self)
+        //
+        let romanRulesButton = NSButton(title: "Load", target: self, action: #selector(romanRulesFileButton(_:)))
+        let dicButton = NSButton(title: "Load", target: self, action: #selector(dicFileButton(_:)))
+        let openAppSupportButton = NSButton(title: "Open Config Folder", target: self, action: #selector(openAppSupport(_:)))
+        let updateButton = NSButton(title: "Update", target: self, action: #selector(updateConfigPanel(_:)))
+        let killHUPButton = NSButton(title: "kill -HUP", target: self, action: #selector(killHUP(_:)))
+        let closeButton = NSButton(title: "Close", target: self, action: #selector(closeConfigPanel(_:)))
+        //
+        guard let view = panel.contentView else { return panel }
+        //
+        view.addSubview(dicPopUpButton)
+        dicPopUpButton.sizeToFit()
+        //
+        view.addSubview(romanRulesPopUpButton)
+        romanRulesPopUpButton.sizeToFit()
+        //
+        view.addSubview(dicButton)
+        dicButton.sizeToFit()
+        //
+        view.addSubview(romanRulesButton)
+        romanRulesButton.sizeToFit()
+        //
+        view.addSubview(openAppSupportButton)
+        openAppSupportButton.sizeToFit()
+        //
+        view.addSubview(updateButton)
+        updateButton.sizeToFit()
+        //
+        view.addSubview(killHUPButton)
+        killHUPButton.sizeToFit()
+        //
+        view.addSubview(closeButton)
+        closeButton.sizeToFit()
+        //
+        let padding = 8.0
+        let padding2 = padding * 2
+        dicPopUpButton.anchor(top: view.topAnchor, left: view.leftAnchor, paddingTop: padding2, paddingLeft: padding2)
+        dicButton.anchor(top: dicPopUpButton.topAnchor, left: dicPopUpButton.rightAnchor, right: view.rightAnchor, paddingLeft: padding, paddingRight: padding2, width: dicButton.frame.size.width)
+        //
+        romanRulesPopUpButton.anchor(top: dicPopUpButton.bottomAnchor, left: dicPopUpButton.leftAnchor, paddingTop: padding)
+        romanRulesButton.anchor(top: romanRulesPopUpButton.topAnchor, left: romanRulesPopUpButton.rightAnchor, right: view.rightAnchor, paddingLeft: padding, paddingRight: padding2, width: romanRulesButton.frame.size.width)
+        //
+        updateButton.anchor(top: romanRulesButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding, paddingRight: padding2, width: updateButton.frame.size.width)
+        //
+        openAppSupportButton.anchor(top: updateButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding2, paddingRight: padding2, width: openAppSupportButton.frame.size.width)
+        //
+        killHUPButton.anchor(top: openAppSupportButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding, paddingRight: padding2, width: killHUPButton.frame.size.width)
+        //
+        closeButton.anchor(top: killHUPButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding2, paddingRight: padding2, width: closeButton.frame.size.width)
+        //
+        panel.orderOut(nil)
+        //
+        return panel
+    }
+
+    @objc func closeConfigPanel(_ sender: Any) {
+        configPanel?.orderOut(sender)
+    }
+
+    @objc func updateConfigPanel(_ sender: Any) {
+        guard let appSupportURL = getApplicationSupportDirectory() else { return }
+        var romanRulesFiles: [String] = []
+        var dicFiles: [String] = []
+        do {
+            var paths = try FileManager.default.contentsOfDirectory(atPath: appSupportURL.path)
+            if #available(macOS 12.0, *) {
+                paths = paths.sorted(using: .localizedStandard)
+            } else {
+                // Fallback on earlier versions
+                paths = paths.sorted()
+            }
+            romanRulesFiles = paths.filter { $0.contains("roman_rules") && $0.hasSuffix(".txt") }
+            dicFiles = paths.filter { $0.contains("sms_utf8") && $0.hasSuffix(".txt") }
+        } catch { }
+        //
+        romanRulesPopUpButton.menu?.removeAllItems()
+        dicPopUpButton.menu?.removeAllItems()
+        //
+        romanRulesPopUpButton.addItem(withTitle: builtinName)
+        romanRulesPopUpButton.addItems(withTitles: romanRulesFiles)
+        romanRulesPopUpButton.selectItem(withTitle: romanRulesFilename ?? builtinName)
+        //
+        dicPopUpButton.addItem(withTitle: builtinName)
+        dicPopUpButton.addItems(withTitles: dicFiles)
+        dicPopUpButton.selectItem(withTitle: dicFilename ?? builtinName)
+    }
+
+    @objc func toggleConfigPanel(_ sender: Any) {
+        if configPanel == nil { configPanel = makeConfigPanel() }
+        guard let panel = configPanel else { return }
+        if panel.isVisible { panel.orderOut(nil) }
+        else { panel.makeKeyAndOrderFront(nil) }
+    }
+
+    @objc func romanRulesFileButton(_ sender: Any) {
+        guard let filename = romanRulesPopUpButton.titleOfSelectedItem else { return }
+        loadRomanRules(filename: filename)
+        // Log(romanRulesFilename ?? "nil")
+    }
+
+    @objc func dicFileButton(_ sender: Any) {
+        guard let filename = dicPopUpButton.titleOfSelectedItem else { return }
+        loadDic(filename: filename)
+        // Log(dicFilename ?? "nil")
+    }
+}
+// /WINDOW
