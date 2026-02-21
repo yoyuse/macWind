@@ -155,7 +155,7 @@ class InputController: IMKInputController {
     // MODETIPS
     var timer: Timer = Timer()
     // /MODETIPS
-
+    var restartOnDeactivate: Bool = false
     // WINDOW
     var configPanel: NSPanel?
     var dicPopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -898,6 +898,11 @@ extension InputController {
         hideMode()
         timer.invalidate()
         // Log("deactivateServer")
+        if restartOnDeactivate {
+            // Log("restarting...")
+            let delay = 0.1 // 3.0
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: { kill(getpid(), SIGHUP) })
+        }
     }
     // /MODETIPS
 
@@ -1170,13 +1175,14 @@ extension InputController {
         panel.center()
         panel.contentViewController = viewController
         //
-        updateConfigPanel(self)
+        resetConfigPanel(self)
         //
         let romanRulesButton = NSButton(title: "Load", target: self, action: #selector(romanRulesFileButton(_:)))
         let dicButton = NSButton(title: "Load", target: self, action: #selector(dicFileButton(_:)))
         let openAppSupportButton = NSButton(title: "Open Config Folder", target: self, action: #selector(openAppSupport(_:)))
-        let updateButton = NSButton(title: "Update", target: self, action: #selector(updateConfigPanel(_:)))
-        let killHUPButton = NSButton(title: "kill -HUP", target: self, action: #selector(killHUP(_:)))
+        let resetButton = NSButton(title: "Reset", target: self, action: #selector(resetConfigPanel(_:)))
+        // let killHUPButton = NSButton(title: "kill -HUP", target: self, action: #selector(killHUP(_:)))
+        let restartOnDeactivateCheckbox = NSButton(checkboxWithTitle: "Restart on Deactivate", target: self, action: #selector(restartOnDeactivateCheckboxToggled(_:)))
         let closeButton = NSButton(title: "Close", target: self, action: #selector(closeConfigPanel(_:)))
         //
         guard let view = panel.contentView else { return panel }
@@ -1196,11 +1202,14 @@ extension InputController {
         view.addSubview(openAppSupportButton)
         openAppSupportButton.sizeToFit()
         //
-        view.addSubview(updateButton)
-        updateButton.sizeToFit()
+        view.addSubview(resetButton)
+        resetButton.sizeToFit()
         //
-        view.addSubview(killHUPButton)
-        killHUPButton.sizeToFit()
+        // view.addSubview(killHUPButton)
+        // killHUPButton.sizeToFit()
+        //
+        view.addSubview(restartOnDeactivateCheckbox)
+        restartOnDeactivateCheckbox.sizeToFit()
         //
         view.addSubview(closeButton)
         closeButton.sizeToFit()
@@ -1213,13 +1222,15 @@ extension InputController {
         romanRulesPopUpButton.anchor(top: dicPopUpButton.bottomAnchor, left: dicPopUpButton.leftAnchor, paddingTop: padding)
         romanRulesButton.anchor(top: romanRulesPopUpButton.topAnchor, left: romanRulesPopUpButton.rightAnchor, right: view.rightAnchor, paddingLeft: padding, paddingRight: padding2, width: romanRulesButton.frame.size.width)
         //
-        updateButton.anchor(top: romanRulesButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding, paddingRight: padding2, width: updateButton.frame.size.width)
+        resetButton.anchor(top: romanRulesButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding, paddingRight: padding2, width: resetButton.frame.size.width)
         //
-        openAppSupportButton.anchor(top: updateButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding2, paddingRight: padding2, width: openAppSupportButton.frame.size.width)
+        openAppSupportButton.anchor(top: resetButton.bottomAnchor, left: view.leftAnchor, paddingTop: padding2, paddingLeft: padding2, width: openAppSupportButton.frame.size.width)
         //
-        killHUPButton.anchor(top: openAppSupportButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding, paddingRight: padding2, width: killHUPButton.frame.size.width)
+        // killHUPButton.anchor(top: openAppSupportButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding, paddingRight: padding2, width: killHUPButton.frame.size.width)
         //
-        closeButton.anchor(top: killHUPButton.bottomAnchor, right: view.rightAnchor, paddingTop: padding2, paddingRight: padding2, width: closeButton.frame.size.width)
+        restartOnDeactivateCheckbox.anchor(top: openAppSupportButton.bottomAnchor, left: view.leftAnchor, paddingTop: padding, paddingLeft: padding2, width: restartOnDeactivateCheckbox.frame.size.width)
+        //
+        closeButton.anchor(top: restartOnDeactivateCheckbox.bottomAnchor, right: view.rightAnchor, paddingTop: padding2, paddingRight: padding2, width: closeButton.frame.size.width)
         //
         panel.orderOut(nil)
         //
@@ -1230,7 +1241,7 @@ extension InputController {
         configPanel?.orderOut(sender)
     }
 
-    @objc func updateConfigPanel(_ sender: Any) {
+    @objc func resetConfigPanel(_ sender: Any) {
         guard let appSupportURL = getApplicationSupportDirectory() else { return }
         var romanRulesFiles: [String] = []
         var dicFiles: [String] = []
@@ -1275,6 +1286,11 @@ extension InputController {
         guard let filename = dicPopUpButton.titleOfSelectedItem else { return }
         loadDic(filename: filename)
         // Log(dicFilename ?? "nil")
+    }
+
+    @objc func restartOnDeactivateCheckboxToggled(_ sender: Any) {
+        restartOnDeactivate.toggle()
+        if let checkbox = sender as? NSButton { checkbox.state = restartOnDeactivate ? .on : .off }
     }
 }
 // /WINDOW
