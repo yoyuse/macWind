@@ -893,8 +893,6 @@ extension InputController {
 
     // MODETIPS
     override func deactivateServer(_ sender: Any!) {
-        super.deactivateServer(sender)
-        //
         hideMode()
         timer.invalidate()
         // Log("deactivateServer")
@@ -903,6 +901,8 @@ extension InputController {
             let delay = 0.1 // 3.0
             DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: { kill(getpid(), SIGHUP) })
         }
+        //
+        super.deactivateServer(sender)
     }
     // /MODETIPS
 
