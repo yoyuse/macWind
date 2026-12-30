@@ -131,6 +131,12 @@ class InputController: IMKInputController {
             UserDefaults.standard.set(directClients, forKey: "directClients")
         }
     }
+    // badorder
+    // アプリ A からアプリ B に切り替えたときに,
+    // B の activateServer(_:) → A の deactivateServer(_:)
+    // の順序で実行されることがあるのを検知したい
+    static var sharedBundleIdentifier: String?
+    // /badorder
     // //
     var keysQWERTY = "1234567890qwertyuiopasdfghjkl;zxcvbnm,./".map { $0 }
     var keysDvorak = "1234567890',.pyfgcrlaoeuidhtns;qjkxbmwvz".map { $0 }
@@ -881,6 +887,10 @@ extension InputController {
     override func activateServer(_ sender: Any!) {
         super.activateServer(sender)
         //
+        // badorder
+        Self.sharedBundleIdentifier = bundleIdentifier
+        // lg(bundleIdentifier) // /
+        // /badorder
         guard let client = sender as? IMKTextInput else { currentClient = nil; return }
         currentClient = client
         // MODETIPS
@@ -893,8 +903,13 @@ extension InputController {
 
     // MODETIPS
     override func deactivateServer(_ sender: Any!) {
-        hideMode()
-        timer.invalidate()
+        // badorder
+        if Self.sharedBundleIdentifier != bundleIdentifier { }
+        else {
+            hideMode()
+            timer.invalidate()
+        }
+        // /badorder
         // Log("deactivateServer")
         if restartOnDeactivate {
             // Log("restarting...")
