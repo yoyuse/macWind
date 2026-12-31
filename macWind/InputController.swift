@@ -291,7 +291,7 @@ class InputController: IMKInputController {
                     var ret: [String?] = []
                     // var str = page
                     let str = page
-                    if let match = nsPattern.firstMatch(in: str, range: NSRange(location: 0, length: str.count)) {
+                    if let match = nsPattern.firstMatch(in: str, range: NSRange(location: 0, length: (str as NSString).length)) {
                         let nsPage = str as NSString
                         for i in 1...40 {
                             let ch = nsPage.substring(with: match.range(at: i))
@@ -362,7 +362,7 @@ class InputController: IMKInputController {
         var roman = romanString
         guard let regex = romanPattern else { return roman }
         var ret = ""
-        while let match = regex.firstMatch(in: roman, range: NSRange(location: 0, length: roman.count)) {
+        while let match = regex.firstMatch(in: roman, range: NSRange(location: 0, length: (roman as NSString).length)) {
             let nsRoman = roman as NSString
             let noKana = nsRoman.substring(with: match.range(at: 1))
             let match2 = nsRoman.substring(with: match.range(at: 2)) as String
@@ -386,7 +386,7 @@ class InputController: IMKInputController {
         var roman = romanString
         guard let regex = romanPattern else { return roman }
         var ret = ""
-        while let match = regex.firstMatch(in: roman, range: NSRange(location: 0, length: roman.count)) {
+        while let match = regex.firstMatch(in: roman, range: NSRange(location: 0, length: (roman as NSString).length)) {
             let nsRoman = roman as NSString
             let noKana = nsRoman.substring(with: match.range(at: 1))
             let match2 = nsRoman.substring(with: match.range(at: 2)) as String
@@ -871,12 +871,12 @@ private extension InputController {
     // show buffer content
     func showPreedit(client: IMKTextInput, replacementRange: NSRange = NSMakeRange(NSNotFound, NSNotFound)) {
         let text = getPreedit()
-        client.setMarkedText(text, selectionRange: NSMakeRange(0, text.count), replacementRange: replacementRange)
+        client.setMarkedText(text, selectionRange: NSMakeRange(0, (text as NSString).length), replacementRange: replacementRange)
         updateView()
     }
 
     func showPreedit(client: IMKTextInput, text: String, replacementRange: NSRange = NSMakeRange(NSNotFound, NSNotFound)) {
-        client.setMarkedText(text, selectionRange: NSMakeRange(0, text.count), replacementRange: replacementRange)
+        client.setMarkedText(text, selectionRange: NSMakeRange(0, (text as NSString).length), replacementRange: replacementRange)
         updateView()
     }
 }
